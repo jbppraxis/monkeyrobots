@@ -32,7 +32,7 @@ Tilføj et selvstændigt modul under `src/games` med en `mount(container)`-funkt
 
 Workflowet `.github/workflows/deploy.yml` bygger ved push til `main` og bruger GitHubs officielle Pages-actions. Brug et godkendt **offentligt** repository til gratis GitHub Pages, og vælg **Settings → Pages → Build and deployment → Source → GitHub Actions**. Offentliggørelse af et eksisterende privat repository kræver særskilt godkendelse.
 
-Workflowet beregner automatisk Vites base path ud fra repositoryets navn. Et projekt-repository udgives på `https://<ejer>.github.io/<repository>/`; et `<ejer>.github.io`-repository udgives fra `/`. Navigationen bruger hash-links, så direkte spillinks også fungerer på statisk hosting.
+Workflowet bygger med base path `/` til det tilknyttede domæne `monkeyrobots.dk`. Hvis siden senere udgives direkte på `https://<ejer>.github.io/<repository>/` uden et custom domæne, skal workflowets base path ændres til `/<repository>/`. Navigationen bruger hash-links, så direkte spillinks også fungerer på statisk hosting.
 
 For at teste et projekt-repositories base path lokalt:
 
