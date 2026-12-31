@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" shape-rendering="crispEdges">
+  <rect width="640" height="360" fill="#171a38"/>
+  <rect y="38" width="640" height="220" fill="#29264b"/>
+  <rect x="34" y="52" width="572" height="188" fill="#d34c5b"/>
+  <rect x="44" y="61" width="552" height="169" fill="#393255"/>
+  <rect x="86" y="78" width="468" height="127" fill="#252342"/>
+  <path d="M92 68h456v9H92zM98 206h444v8H98z" fill="#f1d179"/>
+  <g fill="#e4c56f">
+    <circle cx="128" cy="48" r="6"/><circle cx="204" cy="48" r="6"/><circle cx="280" cy="48" r="6"/>
+    <circle cx="356" cy="48" r="6"/><circle cx="432" cy="48" r="6"/><circle cx="508" cy="48" r="6"/>
+  </g>
+  <rect y="258" width="640" height="102" fill="#f4e9d1"/>
+  <rect y="258" width="640" height="7" fill="#e3e8ec"/>
+  <g transform="translate(226 0)">
+    <rect x="-18" y="236" width="15" height="25" fill="#27243c"/><rect x="5" y="236" width="15" height="25" fill="#27243c"/>
+    <rect x="-20" y="185" width="42" height="53" fill="#c94758"/><rect x="-19" y="226" width="40" height="7" fill="#f0cd73"/>
+    <rect x="-15" y="155" width="31" height="31" fill="#f4cdb0"/><rect x="-18" y="170" width="36" height="13" fill="#f5eee0"/>
+    <path d="M-19 151h39v-10H-7v-12h25v-10H-5v12h-14z" fill="#b83c51"/>
+    <rect x="-3" y="142" width="5" height="5" fill="#24243b"/>
+    <path d="M20 205l28-28 17 10-29 31z" fill="#80614d"/><rect x="55" y="171" width="14" height="12" fill="#f0c6a9"/>
+  </g>
+  <g transform="translate(418 0)">
+    <rect x="-18" y="236" width="15" height="25" fill="#27243c"/><rect x="5" y="236" width="15" height="25" fill="#27243c"/>
+    <rect x="-20" y="185" width="42" height="53" fill="#45955c"/><rect x="-19" y="226" width="40" height="7" fill="#25243b"/>
+    <rect x="-15" y="155" width="31" height="31" fill="#72bd72"/><rect x="-18" y="168" width="36" height="10" fill="#2d523e"/>
+    <path d="M-19 151h39v-10H-7v-12h25v-10H-5v12h-14z" fill="#286b4d"/>
+    <rect x="-3" y="142" width="5" height="5" fill="#f4d16e"/>
+    <path d="M-22 201l-29-24-16 10 30 31z" fill="#286b4d"/><rect x="-65" y="171" width="14" height="12" fill="#72bd72"/>
+  </g>
+  <rect x="287" y="72" width="66" height="44" fill="#f4e7c7"/><rect x="296" y="81" width="48" height="27" fill="#c94355"/>
+  <text x="320" y="316" text-anchor="middle" fill="#f4d378" font-family="monospace" font-size="24" font-weight="bold">GNOME KARATE</text>
+</svg>

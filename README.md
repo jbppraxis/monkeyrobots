@@ -41,6 +41,15 @@ Spillets pixelgrafik, preview og 8-bit-lyde er originale og genereres lokalt ell
 
 Gnome Wars har tre områder: Main Street, Villa Road og Town Square. Med konstant fremdrift tager det cirka ét minut per område; Grinch King venter på torvet efter omtrent tre minutters spil. Bossen skifter mellem store snebolde, hop med chokbølger og ildkuglesalver, og hans angreb bliver hurtigere, når han mister liv.
 
+## Gnome Karate
+
+- **Venstre/højre-pil eller A/D:** Bevæg dig i dojoen.
+- **Pil op eller W:** Hop.
+- **Z:** Slå. **X:** Højt spark. **C:** Lavt spark. **V eller mellemrum:** Blokér.
+- **Escape:** Pause/genoptag. På mobil bruges touchknapperne.
+
+Vind ved at nå 3 point før Grinch-gnommen eller ved at føre, når 60-sekunders timeren løber ud. Uafgjort går til sudden death. Angreb skal ramme inden for rækkevidde og timing; blokering og velplacerede counters betyder noget. Efter kampen følger 30 sekunders Snowball Catch: fang gaver, undgå snebolde, og sæt bonuspoint på din samlede score. High score gemmes lokalt i browseren. Første version har én modstander og én arena; turneringsstigen og de øvrige bonusspil er udskudt.
+
 ## Tilføj et spil
 
 Tilføj et selvstændigt modul under `src/games` med en `mount(container)`-funktion, som returnerer et objekt med `destroy()`. Funktionen skal rydde spilets canvas, lyttere og øvrige ressourcer op. Registrér spillets id, navn, beskrivelse, preview, status og lazy import i `src/games.ts`. Status `coming-soon` viser et kort uden en Play-knap.

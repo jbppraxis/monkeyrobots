@@ -75,6 +75,23 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 15
 .gnome-wars-page .game-frame { max-width: 760px; }.gnome-wars-page .canvas-wrap { aspect-ratio: 16 / 9; }.gnome-wars-page .game-hud { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); font-size: 9px; }.gnome-wars-page .game-hud strong { font-size: 12px; }
 .gnome-wars-page .touch-controls { gap: 8px; }.gnome-wars-page .touch-controls > div { gap: 6px; }.gnome-wars-page .touch-controls button { min-width: 44px; min-height: 50px; }.gnome-wars-page .touch-controls .throw-button { min-width: 64px; }
 .gnome-boss-hud { display: flex; align-items: center; gap: 10px; padding: 0 8px 10px; color: #f3cb73; font-size: 9px; font-weight: bold; }.gnome-boss-meter { height: 10px; flex: 1; overflow: hidden; background: #422e46; border: 1px solid #e8d9bd; }.gnome-boss-meter > div { width: 100%; height: 100%; background: #d8404d; transition: width .12s linear; }.gnome-boss-hud strong { color: #f5e9d5; white-space: nowrap; }
+.gnome-karate-page .game-layout { max-width: 920px; }.gnome-karate-page .game-frame { max-width: 920px; }
+.gnome-karate-page .canvas-wrap { aspect-ratio: 16 / 9; }
+.karate-hud { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 12px 8px; color: #aaa8bd; font-size: 10px; font-weight: bold; }
+.karate-hud strong { display: block; margin-top: 5px; color: #f4d378; font-size: 16px; }
+.karate-hud span:nth-child(2) strong { color: #83d2aa; }.karate-hud span:nth-child(3) strong { color: #f1888e; }
+.karate-status { min-height: 32px; padding: 12px 5px 0; color: #a9a7bc; font-size: 11px; text-align: center; }
+.karate-controls { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; max-width: 760px; margin: 16px auto 0; touch-action: none; }
+.karate-movement, .karate-attacks { display: flex; justify-content: center; gap: 7px; }
+.karate-controls button { min-width: 62px; min-height: 56px; padding: 8px 10px; border: 2px solid #6f6881; background: #33304c; color: #f6d47f; box-shadow: 3px 3px 0 #09091c; font-size: 11px; font-weight: 900; touch-action: none; user-select: none; }
+.karate-controls button:active { background: #57516d; }.karate-attacks button:first-child { background: #a75268; color: #fff; }
+.gnome-karate-page .instructions { max-width: 760px; }
+.round-result { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; padding: 18px; background: #101021c9; text-align: center; }
+.round-result-panel { width: min(100%, 440px); padding: 20px; background: #1b1b34; border: 3px solid #f3cb73; box-shadow: 6px 6px 0 #a85e75; }
+.round-result-panel .eyebrow { margin: 0 0 8px; color: #81d8c0; font-size: 10px; font-weight: bold; letter-spacing: 2px; }
+.round-result-panel h2 { margin: 8px 0; color: #f5ce70; font-size: clamp(22px, 5vw, 36px); line-height: 1.1; text-shadow: 3px 3px #a7526b; }
+.round-result-score { margin: 10px 0 16px; color: #f9f2da; font-size: clamp(16px, 3vw, 22px); font-weight: bold; }
+.round-result-panel strong { color: #81d8c0; font-size: 11px; letter-spacing: 1px; }
 .game-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: #17172bbd; text-align: center; }.overlay-panel { width: min(100%, 350px); padding: 25px; background: #1b1b34; border: 3px solid #f3cb73; box-shadow: 6px 6px 0 #a85e75; }.overlay-panel h2 { font-size: clamp(20px, 5vw, 30px); }.overlay-panel > p:not(.eyebrow) { color: #cfcbdb; font-size: 12px; line-height: 1.7; }.overlay-panel .primary-button { margin: 10px 0; }
 .touch-controls { display: flex; justify-content: space-between; max-width: 520px; margin: 22px auto 0; touch-action: none; }.touch-controls > div { display: flex; gap: 10px; }.touch-controls button { min-width: 65px; min-height: 58px; border: 2px solid #6f6881; background: #33304c; color: #f6d47f; box-shadow: 3px 3px 0 #09091c; font-weight: 900; touch-action: none; user-select: none; }.touch-controls button:active { background: #57516d; }.touch-controls .throw-button { min-width: 95px; background: #a75268; color: white; }
 .instructions { max-width: 520px; margin: 24px auto; color: #aaa9be; font-size: 11px; line-height: 1.8; }.instructions b { color: #8bd4c1; margin-right: 10px; }.instructions span { color: #f6d378; margin-left: 10px; font-weight: bold; }
@@ -95,4 +112,20 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 15
   .gnome-wars-page .overlay-panel h2 { margin: 7px 0; font-size: clamp(20px, 6vw, 26px); line-height: 1.05; }
   .gnome-wars-page .overlay-panel > p:not(.eyebrow) { margin: 5px 0; font-size: 10px; line-height: 1.35; }
   .gnome-wars-page .overlay-panel .primary-button { margin: 5px 0; padding: 10px 12px; font-size: 10px; }
+  .gnome-karate-page .game-layout { padding: 20px 8px 45px; }
+  .gnome-karate-page .game-frame { width: 100%; max-width: none; padding: 6px; }
+  .karate-hud { gap: 4px; padding: 9px 3px; font-size: clamp(8px, 2.4vw, 10px); }
+  .karate-hud strong { font-size: clamp(12px, 3.5vw, 15px); }
+  .karate-controls { grid-template-columns: 1fr; gap: 9px; margin-top: 12px; }
+  .karate-movement, .karate-attacks { gap: 6px; }
+  .karate-controls button { flex: 1; min-width: 0; max-width: 88px; min-height: 58px; padding: 6px 4px; font-size: clamp(9px, 2.8vw, 11px); }
+  .gnome-karate-page .overlay-panel { padding: 10px 14px; }
+  .gnome-karate-page .overlay-panel .eyebrow { margin: 3px 0; font-size: 9px; }
+  .gnome-karate-page .overlay-panel h2 { margin: 7px 0; font-size: clamp(20px, 6vw, 26px); line-height: 1.05; }
+  .gnome-karate-page .overlay-panel > p:not(.eyebrow) { margin: 5px 0; font-size: 10px; line-height: 1.35; }
+  .gnome-karate-page .overlay-panel .primary-button { margin: 5px 0; padding: 10px 12px; font-size: 10px; }
+  .round-result { padding: 10px; }
+  .round-result-panel { padding: 14px; }
+  .round-result-panel h2 { font-size: clamp(20px, 6vw, 28px); }
+  .round-result-panel .eyebrow { font-size: 9px; }
 }

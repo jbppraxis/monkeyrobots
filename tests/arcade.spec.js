@@ -74,6 +74,32 @@ test('Gnome Wars loads, collects a weapon, pauses and restarts', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('Gnome Karate launches the match and transitions to Snowball Catch', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./#play/gnome-karate');
+  await expect(page.getByRole('heading', { name: 'GNOME KARATE' })).toBeVisible();
+  await page.getByRole('button', { name: 'START MATCH' }).click();
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.locator('#round')).toHaveText('MATCH');
+  await expect(page.getByRole('button', { name: 'High kick' })).toBeVisible();
+
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('KeyZ');
+  await expect(page.locator('#round-result')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#round-result-title')).toHaveText(/YOU WIN THE ROUND!|GRINCH WINS THE ROUND!/);
+  await expect(page.locator('#round-result-score')).toHaveText(/^YOU \d+ — \d+ GRINCH$/);
+  await expect(page.locator('#round')).toHaveText('BONUS', { timeout: 30_000 });
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('KeyZ');
+  await expect(page.locator('#game-status')).toHaveText(/ROUND (WON|LOST) \d+–\d+\. Catch gifts; dodge snowballs!/);
+  await expect(page.locator('#round')).toHaveText('FINAL', { timeout: 35_000 });
+  await expect(page.locator('#overlay')).toBeVisible();
+  await expect(page.locator('#high-score')).toHaveText(/^\d+$/);
+  expect(errors).toEqual([]);
+});
+
 test('mobile layout exposes working touch and pause controls', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
@@ -110,6 +136,16 @@ test('mobile layout exposes working touch and pause controls', async ({ browser 
   await page.getByRole('button', { name: 'Crouch' }).tap();
   await page.getByRole('button', { name: 'Jump' }).tap();
   await page.getByRole('button', { name: 'Fire weapon' }).tap();
+  await page.getByRole('button', { name: 'PAUSE', exact: true }).tap();
+  await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.goto('./#play/gnome-karate');
+  await expect(page.getByRole('button', { name: 'High kick' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Block' })).toBeVisible();
+  await page.getByRole('button', { name: 'START MATCH' }).tap();
+  await page.getByRole('button', { name: 'Punch' }).tap();
+  await page.getByRole('button', { name: 'Block' }).tap();
   await page.getByRole('button', { name: 'PAUSE', exact: true }).tap();
   await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

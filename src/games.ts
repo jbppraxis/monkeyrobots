@@ -1,6 +1,7 @@
 import type { GameEntry } from './core/types';
 import paperboyPreview from './assets/paperboy-preview.svg';
 import gnomeWarsPreview from './assets/gnome-wars-preview.svg';
+import gnomeKaratePreview from './assets/gnome-karate-preview.svg';
 
 export const games: readonly GameEntry[] = [
   {
@@ -18,5 +19,13 @@ export const games: readonly GameEntry[] = [
     preview: gnomeWarsPreview,
     status: 'available',
     load: () => import('./games/gnome-wars'),
+  },
+  {
+    id: 'gnome-karate',
+    name: 'Gnome Karate',
+    description: 'Trade festive karate strikes with the Grinch and catch Christmas gifts in a retro dojo.',
+    preview: gnomeKaratePreview,
+    status: 'available',
+    load: () => import('./games/gnome-karate'),
   },
 ];
