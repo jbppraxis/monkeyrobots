@@ -46,6 +46,7 @@ test('Gnome Wars loads, collects a weapon, pauses and restarts', async ({ page }
   await page.goto('./#play/gnome-wars');
   await page.getByRole('button', { name: 'START GAME' }).click();
   await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.locator('#area')).toHaveText('MAIN ST.');
   await page.keyboard.down('ArrowRight');
   await expect(page.locator('#weapon')).toHaveText('PISTOL', { timeout: 5000 });
   await page.keyboard.up('ArrowRight');
@@ -57,6 +58,12 @@ test('Gnome Wars loads, collects a weapon, pauses and restarts', async ({ page }
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(100);
   await page.keyboard.up('ArrowUp');
+  await page.keyboard.press('Shift+L');
+  await expect(page.locator('#area')).toHaveText('VILLA RD.');
+  await page.keyboard.press('Shift+L');
+  await expect(page.locator('#area')).toHaveText('TOWN SQ.');
+  await page.keyboard.press('Shift+L');
+  await expect(page.getByRole('progressbar', { name: 'Boss health' })).toBeVisible();
   await page.keyboard.press('Space');
   await page.getByRole('button', { name: 'PAUSE', exact: true }).click();
   await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();

@@ -66,6 +66,12 @@ export function hurtPlayer(state: RunState): void {
   if (state.lives === 0) state.outcome = 'lost';
 }
 
+export function recoverLife(state: RunState): boolean {
+  if (state.outcome !== 'playing' || state.lives >= STARTING_LIVES) return false;
+  state.lives += 1;
+  return true;
+}
+
 export function winRun(state: RunState): void {
   if (state.outcome === 'playing') state.outcome = 'won';
 }

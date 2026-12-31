@@ -9,6 +9,8 @@ export interface Enemy {
   health: number;
   speed: number;
   sprinting: boolean;
+  jumpOverFailed: boolean;
+  lifeRewarded: boolean;
   attackCooldown: number;
   animation: number;
 }
@@ -20,16 +22,27 @@ export interface Projectile {
   velocityY: number;
   damage: number;
   owner: 'player' | 'enemy';
-  weapon: 'pistol' | 'shotgun' | 'snowball' | 'fireball' | 'enemy' | 'bag';
+  weapon: 'pistol' | 'shotgun' | 'snowball' | 'fireball' | 'enemy' | 'bag' | 'boss-snowball' | 'boss-fireball' | 'shockwave';
   lifetime: number;
 }
 
-export interface Pickup {
+export interface WeaponPickup {
+  kind: 'weapon';
   x: number;
   y: number;
   weapon: AmmoWeapon;
   ammo: number;
 }
+
+export interface LifePickup {
+  kind: 'life';
+  x: number;
+  y: number;
+}
+
+export type Pickup = WeaponPickup | LifePickup;
+
+export const GNOME_CLEARANCE_HEIGHT = 74;
 
 const ENEMY_STATS: Record<EnemyKind, { health: number; speed: number }> = {
   gnome: { health: 3, speed: 74 },
@@ -41,9 +54,28 @@ export function createEnemy(kind: EnemyKind, x: number, y: number, random: () =>
   const stats = ENEMY_STATS[kind];
   const sprinting = kind === 'gnome' && random() < 0.28;
   const speed = sprinting ? 235 + random() * 75 : stats.speed;
-  return { kind, x, y, health: stats.health, speed, sprinting, attackCooldown: 1, animation: 0 };
+  return {
+    kind, x, y, health: stats.health, speed, sprinting, jumpOverFailed: false, lifeRewarded: false,
+    attackCooldown: 1, animation: 0,
+  };
 }
 
-export function createPickup(x: number, y: number, weapon: AmmoWeapon, ammo: number): Pickup {
-  return { x, y, weapon, ammo };
+export function createPickup(x: number, y: number, weapon: AmmoWeapon, ammo: number): WeaponPickup {
+  return { kind: 'weapon', x, y, weapon, ammo };
+}
+
+export function createLifePickup(x: number, y: number): LifePickup {
+  return { kind: 'life', x, y };
+}
+
+export function completeSprintGnomeJumpOver(enemy: Enemy, previousDistance: number, currentDistance: number, jumpHeight: number): boolean {
+  if (enemy.kind !== 'gnome' || !enemy.sprinting || enemy.jumpOverFailed || enemy.lifeRewarded
+    || jumpHeight < GNOME_CLEARANCE_HEIGHT) return false;
+
+  const crossedPlayer = (previousDistance > 0 && currentDistance <= 0)
+    || (previousDistance < 0 && currentDistance >= 0);
+  if (!crossedPlayer) return false;
+
+  enemy.lifeRewarded = true;
+  return true;
 }

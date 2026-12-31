@@ -36,13 +36,13 @@ export function createProjectiles(
 }
 
 export function createEnemyProjectile(
-  kind: 'snowball' | 'bag',
+  kind: 'snowball' | 'bag' | 'boss-snowball',
   x: number,
   y: number,
   direction: -1 | 1,
   random: () => number = Math.random,
 ): Projectile {
-  const speed = kind === 'bag' ? 145 + random() * 85 : 150 + random() * 100;
+  const speed = kind === 'bag' ? 145 + random() * 85 : kind === 'boss-snowball' ? 110 + random() * 65 : 150 + random() * 100;
   const angle = (random() - 0.5) * 0.45;
   return {
     x,
@@ -51,7 +51,30 @@ export function createEnemyProjectile(
     velocityY: Math.sin(angle) * speed,
     damage: 1,
     owner: 'enemy',
-    weapon: kind === 'bag' ? 'bag' : 'enemy',
+    weapon: kind === 'bag' ? 'bag' : kind === 'boss-snowball' ? 'boss-snowball' : 'enemy',
+    lifetime: 3,
+  };
+}
+
+export function createBossFireball(
+  x: number,
+  y: number,
+  targetX: number,
+  targetY: number,
+  random: () => number = Math.random,
+): Projectile {
+  const direction = targetX < x ? -1 : 1;
+  const targetAngle = Math.atan2(targetY - y, Math.abs(targetX - x));
+  const angle = targetAngle + (random() - 0.5) * 0.25;
+  const speed = 220 + random() * 90;
+  return {
+    x,
+    y,
+    velocityX: direction * Math.cos(angle) * speed,
+    velocityY: Math.sin(angle) * speed,
+    damage: 1,
+    owner: 'enemy',
+    weapon: 'boss-fireball',
     lifetime: 3,
   };
 }

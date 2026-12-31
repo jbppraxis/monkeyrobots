@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEnemyProjectile, createProjectiles } from './weapons';
+import { createBossFireball, createEnemyProjectile, createProjectiles } from './weapons';
 
 describe('weapon projectile patterns', () => {
   it('fires a single pistol shot and a five-pellet shotgun spread', () => {
@@ -32,5 +32,12 @@ describe('weapon projectile patterns', () => {
     expect(bag.velocityY).toBeGreaterThan(0);
     expect(Math.hypot(bag.velocityX, bag.velocityY))
       .toBeGreaterThan(Math.hypot(slowUpwardBag.velocityX, slowUpwardBag.velocityY));
+  });
+
+  it('aims boss fireballs toward the player with a little spread', () => {
+    const fireball = createBossFireball(100, 0, 0, 100, () => 0.5);
+    expect(fireball.weapon).toBe('boss-fireball');
+    expect(fireball.velocityX).toBeLessThan(0);
+    expect(fireball.velocityY).toBeGreaterThan(0);
   });
 });
