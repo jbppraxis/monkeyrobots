@@ -1,4 +1,4 @@
-import type { Projectile } from './entities';
+import type { Enemy, Projectile } from './entities';
 import { WEAPON_DETAILS, type Weapon } from './rules';
 
 export function createProjectiles(
@@ -41,6 +41,7 @@ export function createEnemyProjectile(
   y: number,
   direction: -1 | 1,
   random: () => number = Math.random,
+  sourceEnemy?: Enemy,
 ): Projectile {
   const speed = kind === 'bag' ? 145 + random() * 85 : kind === 'boss-snowball' ? 110 + random() * 65 : 150 + random() * 100;
   const angle = (random() - 0.5) * 0.45;
@@ -53,6 +54,7 @@ export function createEnemyProjectile(
     owner: 'enemy',
     weapon: kind === 'bag' ? 'bag' : kind === 'boss-snowball' ? 'boss-snowball' : 'enemy',
     lifetime: 3,
+    ...(sourceEnemy ? { sourceEnemy } : {}),
   };
 }
 

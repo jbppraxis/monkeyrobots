@@ -32,6 +32,8 @@ export interface GameStatus {
 const WIDTH = 640;
 const HEIGHT = 360;
 const GROUND_Y = 300;
+const FIST_REACH = 82;
+const FIST_STUN_SECONDS = 0.65;
 const ENEMY_KINDS: EnemyKind[] = ['gnome', 'snowman', 'old-lady'];
 export class GameScene extends Phaser.Scene {
   private readonly controls: Controls;
@@ -120,13 +122,14 @@ export class GameScene extends Phaser.Scene {
     const weapon = this.run.activeWeapon;
     if (!spendAmmo(this.run)) return;
     this.shooting = 0.16;
-    this.fireCooldown = weapon === 'shotgun' ? 0.65 : weapon === 'fists' ? 0.38 : 0.25;
+    this.fireCooldown = weapon === 'shotgun' ? 0.65 : weapon === 'fists' ? 0.3 : 0.25;
     this.callbacks.sound('shot');
 
     if (weapon === 'fists') {
-      const target = this.enemies.find((enemy) => enemy.x * this.facing > this.playerX * this.facing
-        && Math.abs(enemy.x - this.playerX) < 58);
-      if (target) this.damageEnemy(target, WEAPON_DETAILS.fists.damage);
+      const target = this.enemies.find((enemy) => enemy.health > 0
+        && enemy.x * this.facing > this.playerX * this.facing
+        && Math.abs(enemy.x - this.playerX) < FIST_REACH);
+      if (target) this.damageEnemy(target, WEAPON_DETAILS.fists.damage, FIST_STUN_SECONDS);
       else if (this.boss && Math.abs(this.boss.x - this.playerX) < 90) this.hitBoss(WEAPON_DETAILS.fists.damage);
       return;
     }
@@ -261,26 +264,33 @@ export class GameScene extends Phaser.Scene {
 
   private updateEnemies(dt: number, previousPlayerX: number): void {
     for (const enemy of this.enemies) {
+      if (enemy.health <= 0) continue;
       enemy.animation += dt;
-      enemy.attackCooldown -= dt;
+      const stunned = enemy.stunTimer > 0;
+      if (stunned) enemy.stunTimer = Math.max(0, enemy.stunTimer - dt);
+      else enemy.attackCooldown -= dt;
       const previousDistance = enemy.x - previousPlayerX;
       const distance = this.playerX - enemy.x;
       const attackRange = enemy.kind === 'old-lady' ? 285 : 320;
       const isRangedEnemy = enemy.kind === 'snowman' || enemy.kind === 'old-lady';
-      if (isRangedEnemy && Math.abs(distance) < attackRange) {
-        if (enemy.attackCooldown <= 0) {
-          const direction = distance < 0 ? -1 : 1;
-          const attack = enemy.kind === 'old-lady' ? 'bag' : 'snowball';
-          this.projectiles.push(createEnemyProjectile(attack, enemy.x + direction * 13, enemy.y - 44, direction));
-          enemy.attackCooldown = (enemy.kind === 'old-lady' ? 1.8 : 1.5) + Math.random() * 1.2;
-        }
-        enemy.x += Math.sign(distance) * enemy.speed * dt * 0.35;
-        const wobble = enemy.kind === 'old-lady' ? Math.sin(enemy.animation * 5) * 8 : 0;
-        enemy.y = GROUND_Y - 3 + wobble;
+      if (stunned) {
+        enemy.y = GROUND_Y - 3;
       } else {
-        const wobble = enemy.kind === 'old-lady' ? Math.sin(enemy.animation * 5) * 8 : 0;
-        enemy.x += Math.sign(distance) * enemy.speed * dt;
-        enemy.y = GROUND_Y - 3 + wobble;
+        if (isRangedEnemy && Math.abs(distance) < attackRange) {
+          if (enemy.attackCooldown <= 0) {
+            const direction = distance < 0 ? -1 : 1;
+            const attack = enemy.kind === 'old-lady' ? 'bag' : 'snowball';
+            this.projectiles.push(createEnemyProjectile(attack, enemy.x + direction * 13, enemy.y - 44, direction, Math.random, enemy));
+            enemy.attackCooldown = (enemy.kind === 'old-lady' ? 1.8 : 1.5) + Math.random() * 1.2;
+          }
+          enemy.x += Math.sign(distance) * enemy.speed * dt * 0.35;
+          const wobble = enemy.kind === 'old-lady' ? Math.sin(enemy.animation * 5) * 8 : 0;
+          enemy.y = GROUND_Y - 3 + wobble;
+        } else {
+          const wobble = enemy.kind === 'old-lady' ? Math.sin(enemy.animation * 5) * 8 : 0;
+          enemy.x += Math.sign(distance) * enemy.speed * dt;
+          enemy.y = GROUND_Y - 3 + wobble;
+        }
       }
 
       const enemyHeight = enemy.kind === 'snowman' ? 80 : enemy.kind === 'gnome' ? 73 : 68;
@@ -297,7 +307,7 @@ export class GameScene extends Phaser.Scene {
         const dropX = this.playerX + (previousDistance > 0 ? -55 : 55);
         this.pickups.push(createLifePickup(dropX, GROUND_Y - 15));
       }
-      if (this.invulnerable <= 0 && Math.abs(currentDistance) < 34 && overlapsVertically) {
+      if (!stunned && this.invulnerable <= 0 && Math.abs(currentDistance) < 34 && overlapsVertically) {
         hurtPlayer(this.run);
         this.invulnerable = 1.2;
         this.callbacks.sound('hurt');
@@ -353,9 +363,13 @@ export class GameScene extends Phaser.Scene {
     this.projectiles = this.projectiles.filter((projectile) => projectile.lifetime > 0 && Math.abs(projectile.x - this.playerX) < WIDTH + 80);
   }
 
-  private damageEnemy(enemy: Enemy, damage: number): void {
+  private damageEnemy(enemy: Enemy, damage: number, stunSeconds = 0): void {
     if (enemy.health <= 0) return;
     enemy.health -= damage;
+    if (stunSeconds > 0) {
+      enemy.stunTimer = Math.max(enemy.stunTimer, stunSeconds);
+      this.projectiles = this.projectiles.filter((projectile) => projectile.sourceEnemy !== enemy);
+    }
     this.callbacks.sound('hit');
     if (enemy.health > 0) return;
     defeatEnemy(this.run, enemy.kind === 'snowman' ? 250 : enemy.kind === 'old-lady' ? 200 : 100);
@@ -561,6 +575,10 @@ export class GameScene extends Phaser.Scene {
     }
     const footStep = enemy.sprinting ? wobble * 3 : 0;
     g.fillStyle(0x36324a).fillRect(x - 12, y - 4 + footStep, 10, 5).fillRect(x + 3, y - 4 + (enemy.sprinting ? (1 - wobble) * 3 : 0), 10, 5);
+    if (enemy.stunTimer > 0) {
+      const sparkle = Math.floor(enemy.animation * 12) % 2;
+      g.fillStyle(0xf4d16e).fillRect(x - 12, y - 84 + sparkle * 3, 5, 5).fillRect(x + 7, y - 91 + sparkle * 3, 5, 5);
+    }
   }
 
   private drawBoss(g: Phaser.GameObjects.Graphics, boss: Boss, cameraX: number): void {

@@ -32,6 +32,7 @@ Grafikken er skabt specifikt til projektet: previewet er en lokal SVG, og spille
 - **Mellemrum:** Skyd i den retning, Santa vender.
 - **Shift+L:** Snyd-genvej til næste område; på torvet starter den bosskampen.
 - **Escape:** Pause/genoptag. Touchknapper kan bruges på mobil.
+- Knytnæveslag rammer længere væk og lammer fjender kortvarigt, så de ikke kan angribe eller gøre skade.
 - Snemænd kaster snebolde, og sure gamle damer kaster tasker med varierende retning og fart. Nogle grønne nisser spurter hurtigt mod Santa. Hop helt over en sprinter for at få den til at tabe et hjerte, hvis Santa mangler liv; hjerter kan ikke give mere end de oprindelige tre liv.
 - Saml våben op for at aktivere dem og få ammunition. Når et våben løber tør, skifter Santa automatisk til det senest samlede våben med ammunition; knytnæverne er altid til rådighed.
 - Besejr fjender for point, og nå enden af den snedækkede rute, før du løber tør for liv.

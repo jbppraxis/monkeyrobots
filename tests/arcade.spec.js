@@ -97,8 +97,14 @@ test('mobile layout exposes working touch and pause controls', async ({ browser 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.goto('./#play/gnome-wars');
+  const overlayBox = await page.locator('#overlay').boundingBox();
+  const panelBox = await page.locator('.overlay-panel').boundingBox();
+  expect(panelBox.y).toBeGreaterThanOrEqual(overlayBox.y);
+  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(overlayBox.y + overlayBox.height);
   await page.getByRole('button', { name: 'START GAME' }).tap();
   await expect(page.locator('canvas')).toHaveCount(1);
+  expect((await page.locator('.gnome-wars-page .game-frame').boundingBox()).width).toBeGreaterThan(370);
+  expect((await page.getByRole('button', { name: 'Jump' }).boundingBox()).height).toBeGreaterThanOrEqual(64);
   await expect(page.getByRole('button', { name: 'Crouch' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Jump' })).toBeVisible();
   await page.getByRole('button', { name: 'Crouch' }).tap();

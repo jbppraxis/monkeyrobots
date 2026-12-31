@@ -11,6 +11,7 @@ export interface Enemy {
   sprinting: boolean;
   jumpOverFailed: boolean;
   lifeRewarded: boolean;
+  stunTimer: number;
   attackCooldown: number;
   animation: number;
 }
@@ -24,6 +25,7 @@ export interface Projectile {
   owner: 'player' | 'enemy';
   weapon: 'pistol' | 'shotgun' | 'snowball' | 'fireball' | 'enemy' | 'bag' | 'boss-snowball' | 'boss-fireball' | 'shockwave';
   lifetime: number;
+  sourceEnemy?: Enemy;
 }
 
 export interface WeaponPickup {
@@ -55,7 +57,7 @@ export function createEnemy(kind: EnemyKind, x: number, y: number, random: () =>
   const sprinting = kind === 'gnome' && random() < 0.28;
   const speed = sprinting ? 235 + random() * 75 : stats.speed;
   return {
-    kind, x, y, health: stats.health, speed, sprinting, jumpOverFailed: false, lifeRewarded: false,
+    kind, x, y, health: stats.health, speed, sprinting, jumpOverFailed: false, lifeRewarded: false, stunTimer: 0,
     attackCooldown: 1, animation: 0,
   };
 }

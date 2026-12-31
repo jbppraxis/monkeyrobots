@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createEnemy } from './entities';
 import { createBossFireball, createEnemyProjectile, createProjectiles } from './weapons';
 
 describe('weapon projectile patterns', () => {
@@ -32,6 +33,12 @@ describe('weapon projectile patterns', () => {
     expect(bag.velocityY).toBeGreaterThan(0);
     expect(Math.hypot(bag.velocityX, bag.velocityY))
       .toBeGreaterThan(Math.hypot(slowUpwardBag.velocityX, slowUpwardBag.velocityY));
+  });
+
+  it('associates enemy projectiles with the enemy that fired them', () => {
+    const enemy = createEnemy('snowman', 0, 0);
+    const projectile = createEnemyProjectile('snowball', 0, 0, 1, () => 0.5, enemy);
+    expect(projectile.sourceEnemy).toBe(enemy);
   });
 
   it('aims boss fireballs toward the player with a little spread', () => {
