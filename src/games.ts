@@ -1,5 +1,6 @@
 import type { GameEntry } from './core/types';
 import paperboyPreview from './assets/paperboy-preview.svg';
+import gnomeWarsPreview from './assets/gnome-wars-preview.svg';
 
 export const games: readonly GameEntry[] = [
   {
@@ -9,5 +10,13 @@ export const games: readonly GameEntry[] = [
     preview: paperboyPreview,
     status: 'available',
     load: () => import('./games/paperboy'),
+  },
+  {
+    id: 'gnome-wars',
+    name: 'Gnome Wars',
+    description: 'Suit up Santa, collect retro weapons, and clear the snowy streets of festive troublemakers.',
+    preview: gnomeWarsPreview,
+    status: 'available',
+    load: () => import('./games/gnome-wars'),
   },
 ];

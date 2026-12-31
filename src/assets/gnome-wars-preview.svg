@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" shape-rendering="crispEdges">
+  <rect width="640" height="360" fill="#192644"/>
+  <path fill="#324765" d="M25 92h75v142H25zm103-25h72v167h-72zm389 20h86v147h-86z"/>
+  <path fill="#f6d783" d="M40 118h10v13H40zm35 29h10v13H75zm75-48h10v13h-10zm28 42h10v13h-10zm356-37h10v13h-10zm38 44h10v13h-10z"/>
+  <path fill="#9b5268" d="M205 168h107v86H205z"/>
+  <path fill="#e6edf0" d="M195 156h128v14H195z"/>
+  <path fill="#f7d071" d="M223 189h18v19h-18zm56 0h18v19h-18z"/>
+  <path fill="#463d55" d="M250 213h20v41h-20z"/>
+  <path fill="#26725f" d="M103 211h27v16h-27zm5-16h17v18h-17zm4-17h9v18h-9z"/>
+  <path fill="#f0cd67" d="M114 198h5v5h-5zm9 18h5v5h-5z"/>
+  <path fill="#c9d9e3" d="M0 271h640v89H0z"/>
+  <path fill="#728a9a" d="M0 294h640v4H0z"/>
+  <path fill="#372f49" d="M340 246h48v43h-48z"/>
+  <path fill="#e54d54" d="M330 205h68v47h-68z"/>
+  <path fill="#f5d5be" d="M339 168h50v42h-50z"/>
+  <path fill="#f6f0dc" d="M335 200h58v24h-58z"/>
+  <path fill="#b5384c" d="M335 153h58v18h-58zm16-20h40v19h-40zm25-13h24v13h-24z"/>
+  <path fill="#397d55" d="M464 248h41v39h-41z"/>
+  <path fill="#72ad72" d="M468 229h33v21h-33z"/>
+  <path fill="#267046" d="M465 213h39v18h-39z"/>
+  <path fill="#f4d1aa" d="M463 245h43v9h-43z"/>
+  <path fill="#f4f0e4" d="M431 237h10v10h-10zm82 12h10v10h-10zm-54-88h6v6h-6zm139 50h6v6h-6zm-87-98h6v6h-6z"/>
+  <text x="320" y="52" fill="#f5ce70" font-family="monospace" font-size="29" font-weight="bold" text-anchor="middle">GNOME WARS</text>
+</svg>

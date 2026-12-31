@@ -24,6 +24,19 @@ Ram postkasser for point, undgå forhindringer, og gennemfør ruten, før du lø
 
 Grafikken er skabt specifikt til projektet: previewet er en lokal SVG, og spillets pixelgrafik og korte lyde genereres i browseren. Original grafik og lyd fra Paperboy er ikke anvendt. **Paperboy Retro er en arbejdstitel**, som bør vurderes før offentlig lancering.
 
+## Gnome Wars
+
+- **Venstre/højre-pil eller A/D:** Bevæg Santa gennem byen.
+- **Pil ned:** Sæt dig på knæ; du kan stadig skyde og dukke dig for snemændenes snebolde.
+- **Pil op:** Hop hen over fjender. Et nyt hop kræver, at du slipper pil op mellem hop.
+- **Mellemrum:** Skyd i den retning, Santa vender.
+- **Escape:** Pause/genoptag. Touchknapper kan bruges på mobil.
+- Snemænd kaster snebolde, og sure gamle damer kaster tasker med varierende retning og fart. Nogle grønne nisser spurter hurtigt mod Santa.
+- Saml våben op for at aktivere dem og få ammunition. Når et våben løber tør, skifter Santa automatisk til det senest samlede våben med ammunition; knytnæverne er altid til rådighed.
+- Besejr fjender for point, og nå enden af den snedækkede rute, før du løber tør for liv.
+
+Spillets pixelgrafik, preview og 8-bit-lyde er originale og genereres lokalt eller i browseren.
+
 ## Tilføj et spil
 
 Tilføj et selvstændigt modul under `src/games` med en `mount(container)`-funktion, som returnerer et objekt med `destroy()`. Funktionen skal rydde spilets canvas, lyttere og øvrige ressourcer op. Registrér spillets id, navn, beskrivelse, preview, status og lazy import i `src/games.ts`. Status `coming-soon` viser et kort uden en Play-knap.
