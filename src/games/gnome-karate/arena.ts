@@ -80,3 +80,19 @@ export function drawDojo(g: Phaser.GameObjects.Graphics, time: number): void {
   g.fillStyle(0xf0cd75).fillRect(293, 231, 54, 9);
   g.fillStyle(0x463d59).fillRect(310, 229, 20, 2);
 }
+
+export function drawReferee(g: Phaser.GameObjects.Graphics): void {
+  const x = 530;
+  const feet = 246;
+
+  g.fillStyle(0x191b33).fillRect(x - 8, feet - 12, 7, 12).fillRect(x + 2, feet - 12, 7, 12);
+  g.fillStyle(0xf0eee2).fillRect(x - 15, feet - 49, 30, 37);
+  g.fillStyle(0xd9d9d6).fillRect(x - 19, feet - 47, 6, 26).fillRect(x + 13, feet - 47, 6, 26);
+  g.fillStyle(0x25243b).fillRect(x - 15, feet - 25, 30, 6);
+  g.fillStyle(0xf0c6a9).fillRect(x - 11, feet - 71, 22, 21);
+  g.fillStyle(0x4b3540).fillRect(x - 12, feet - 74, 24, 8);
+  g.fillStyle(0x25243b).fillRect(x - 8, feet - 62, 4, 3).fillRect(x + 4, feet - 62, 4, 3);
+  g.fillStyle(0x25243b).fillRect(x - 3, feet - 53, 7, 2);
+  g.fillStyle(0x25243b).fillRect(x - 23, feet - 45, 9, 5).fillRect(x + 14, feet - 45, 9, 5);
+  g.fillStyle(0xe5a45b).fillRect(x - 2, feet - 82, 8, 3).fillRect(x - 1, feet - 88, 3, 7);
+}

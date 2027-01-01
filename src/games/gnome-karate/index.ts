@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { RunningGame } from '../../core/types';
-import { GameScene, type Controls, type GameResult } from './GameScene';
+import { GameScene, type Controls, type GameResult, type GamePhase } from './GameScene';
 
 type ControlName = keyof Pick<Controls, 'left' | 'right' | 'jump' | 'punch' | 'highKick' | 'lowKick' | 'block'>;
 type SoundKind = 'attack' | 'hit' | 'block' | 'point' | 'catch' | 'hurt' | 'win';
@@ -15,13 +15,14 @@ export function mount(container: HTMLElement): RunningGame {
         <div class="game-frame">
           <div class="karate-hud">
             <span>PLAYER<strong id="player-score">0</strong></span>
-            <span>GRINCH<strong id="opponent-score">0</strong></span>
+            <span><span id="opponent-name">GRINCH</span><strong id="opponent-score">0</strong></span>
             <span>TIMER<strong id="timer">60</strong></span>
             <span>ROUND<strong id="round">MATCH</strong></span>
             <span>BONUS<strong id="bonus-score">0</strong></span>
             <span>HIGH<strong id="high-score">0</strong></span>
           </div>
-          <div class="canvas-wrap"><div id="game-canvas" tabindex="0" aria-label="Gnome Karate game area"></div><div class="game-overlay" id="overlay"><div class="overlay-panel"><p class="eyebrow" id="overlay-kicker">CHRISTMAS CHAMPIONSHIP</p><h2 id="overlay-title">READY, GNOME?</h2><p id="overlay-message">Face the Grinch, land precise strikes, and defend your belt in the Christmas dojo.</p><button class="primary-button" id="start" type="button">START MATCH →</button></div></div><div class="round-result" id="round-result" hidden role="status" aria-live="assertive"><div class="round-result-panel"><p class="eyebrow">ROUND COMPLETE</p><h2 id="round-result-title"></h2><p class="round-result-score" id="round-result-score"></p><strong id="round-result-next"></strong></div></div></div>
+          <div class="karate-status">MATCH <strong id="match-number">1/5</strong> · TOTAL <strong id="total-score">0</strong> <strong id="cheat-label" hidden>CHEAT</strong></div>
+          <div class="canvas-wrap"><div id="game-canvas" tabindex="0" aria-label="Gnome Karate game area"></div><div class="game-overlay" id="overlay"><div class="overlay-panel"><p class="eyebrow" id="overlay-kicker">CHRISTMAS CHAMPIONSHIP</p><h2 id="overlay-title">READY, GNOME?</h2><p id="overlay-message">Face five opponents, land precise strikes, and defend your belt in the Christmas dojo.</p><button class="primary-button" id="start" type="button">START MATCH →</button></div></div><div class="round-result" id="round-result" hidden role="status" aria-live="assertive"><div class="round-result-panel"><p class="eyebrow">ROUND COMPLETE</p><h2 id="round-result-title"></h2><p class="round-result-score" id="round-result-score"></p><strong id="round-result-next"></strong></div></div></div>
         </div>
         <div class="karate-status" id="game-status" aria-live="polite">First to 3 points wins. Time limit: 60 seconds.</div>
         <button type="button" class="skip-bonus-button" id="skip-bonus" hidden>SKIP BONUS ROUND →</button>
@@ -29,7 +30,7 @@ export function mount(container: HTMLElement): RunningGame {
           <div class="karate-movement"><button type="button" data-control="left" aria-label="Move left">◀</button><button type="button" data-control="right" aria-label="Move right">▶</button><button type="button" data-control="jump" aria-label="Jump">JUMP</button></div>
           <div class="karate-attacks"><button type="button" data-control="punch" aria-label="Punch">PUNCH</button><button type="button" data-control="highKick" aria-label="High kick">HIGH</button><button type="button" data-control="lowKick" aria-label="Low kick">LOW</button><button type="button" data-control="block" aria-label="Block">BLOCK</button></div>
         </div>
-        <div class="instructions"><p><b>CONTROLS</b> <span>← → / A D</span> MOVE <span>↑ / W</span> JUMP <span>Z</span> PUNCH <span>X</span> HIGH KICK <span>C</span> LOW KICK <span>V / SPACE</span> BLOCK <span>ESC</span> PAUSE</p><p>Keep your distance, block incoming strikes, and counter when the Grinch is recovering. Hold a mobile button to use that move.</p></div>
+        <div class="instructions"><p><b>CONTROLS</b> <span>← → / A D</span> MOVE <span>↑ / W</span> JUMP <span>Z</span> PUNCH <span>X</span> HIGH KICK <span>C</span> LOW KICK <span>V / SPACE</span> BLOCK <span>ESC</span> PAUSE <span>SHIFT + L</span> CHEAT / NEXT OPPONENT</p><p>Keep your distance, block incoming strikes, and counter during recovery. Hold a mobile button to use that move. Cheat skips bonus rounds and disables high score saving for the run.</p></div>
       </main>
     </div>`;
 
@@ -41,7 +42,7 @@ export function mount(container: HTMLElement): RunningGame {
 
   const controls: Controls = {
     left: false, right: false, jump: false, punch: false, highKick: false, lowKick: false, block: false,
-    started: false, paused: false,
+    started: false, paused: false, cheatNext: false,
   };
   const overlay = element<HTMLDivElement>('#overlay');
   const kicker = element<HTMLElement>('#overlay-kicker');
@@ -57,6 +58,10 @@ export function mount(container: HTMLElement): RunningGame {
   const bonusScore = element<HTMLElement>('#bonus-score');
   const highScoreLabel = element<HTMLElement>('#high-score');
   const status = element<HTMLElement>('#game-status');
+  const opponentName = element<HTMLElement>('#opponent-name');
+  const matchNumber = element<HTMLElement>('#match-number');
+  const totalScore = element<HTMLElement>('#total-score');
+  const cheatLabel = element<HTMLElement>('#cheat-label');
   const skipBonusButton = element<HTMLButtonElement>('#skip-bonus');
   const roundResult = element<HTMLDivElement>('#round-result');
   const roundResultTitle = element<HTMLElement>('#round-result-title');
@@ -71,6 +76,7 @@ export function mount(container: HTMLElement): RunningGame {
   let playing = false;
   let hasStarted = false;
   let destroyed = false;
+  let currentPhase: GamePhase = 'fight';
   let highScore = loadHighScore();
 
   function loadHighScore(): number {
@@ -115,6 +121,7 @@ export function mount(container: HTMLElement): RunningGame {
   function clearInput(): void {
     keys.clear();
     pointers.clear();
+    controls.cheatNext = false;
     syncControls();
   }
 
@@ -142,17 +149,23 @@ export function mount(container: HTMLElement): RunningGame {
 
   const karateScene = new GameScene(controls, {
     update(gameStatus) {
+      if (currentPhase !== gameStatus.phase || matchNumber.textContent !== `${gameStatus.matchNumber}/5`) clearInput();
+      currentPhase = gameStatus.phase;
+      matchNumber.textContent = `${gameStatus.matchNumber}/5`;
+      opponentName.textContent = gameStatus.opponentName;
+      totalScore.textContent = String(gameStatus.totalScore);
+      cheatLabel.hidden = !gameStatus.cheated;
       playerScore.textContent = String(gameStatus.playerScore);
       opponentScore.textContent = String(gameStatus.opponentScore);
       timer.textContent = gameStatus.suddenDeath ? 'SUDDEN' : String(Math.ceil(gameStatus.phase === 'bonus' ? gameStatus.bonusSecondsLeft : gameStatus.secondsLeft));
-      round.textContent = gameStatus.phase === 'bonus' ? 'BONUS' : gameStatus.phase === 'result' ? 'FINAL' : 'MATCH';
+      round.textContent = gameStatus.phase === 'bonus' ? 'BONUS' : gameStatus.phase === 'result' ? 'FINAL' : gameStatus.phase === 'between-matches' ? 'NEXT' : 'MATCH';
       bonusScore.textContent = String(gameStatus.bonusScore);
       highScoreLabel.textContent = String(highScore);
       skipBonusButton.hidden = gameStatus.phase !== 'bonus';
       roundResult.hidden = gameStatus.phase !== 'match-result';
       if (gameStatus.phase === 'match-result' && gameStatus.matchWinner) {
-        roundResultTitle.textContent = gameStatus.matchWinner === 'player' ? 'YOU WIN THE ROUND!' : 'GRINCH WINS THE ROUND!';
-        roundResultScore.textContent = `YOU ${gameStatus.playerScore} — ${gameStatus.opponentScore} GRINCH`;
+        roundResultTitle.textContent = gameStatus.matchWinner === 'player' ? 'YOU WIN THE ROUND!' : `${gameStatus.opponentName} WINS THE ROUND!`;
+        roundResultScore.textContent = `YOU ${gameStatus.playerScore} — ${gameStatus.opponentScore} ${gameStatus.opponentName}`;
         roundResultNext.textContent = gameStatus.matchWinner === 'player' ? 'SNOWBALL CATCH NEXT' : 'MATCH OVER';
       }
       if (gameStatus.phase === 'fight') {
@@ -163,23 +176,33 @@ export function mount(container: HTMLElement): RunningGame {
           : `ROUND LOST ${gameStatus.playerScore}–${gameStatus.opponentScore}. Match over.`;
       } else if (gameStatus.phase === 'bonus') {
         status.textContent = `ROUND ${gameStatus.matchWinner === 'player' ? 'WON' : 'LOST'} ${gameStatus.playerScore}–${gameStatus.opponentScore}. Catch gifts; dodge snowballs!`;
+      } else if (gameStatus.phase === 'between-matches') {
+        kicker.textContent = `MATCH ${gameStatus.matchNumber}/5 COMPLETE`;
+        title.textContent = 'YOU WIN THE ROUND!';
+        message.textContent = `Match ${gameStatus.playerScore}–${gameStatus.opponentScore} · bonus ${gameStatus.bonusScore} · total ${gameStatus.totalScore}. Next: ${gameStatus.nextOpponentName}`;
+        startButton.textContent = 'NEXT MATCH →';
+        startButton.hidden = false;
+        overlay.hidden = false;
+        status.textContent = `Match won. Next opponent: ${gameStatus.nextOpponentName}.`;
       }
     },
     finish(result: GameResult) {
       playing = false;
       controls.started = false;
       clearInput();
-      saveHighScore(result.totalScore);
+      if (!result.cheated) saveHighScore(result.totalScore);
       highScoreLabel.textContent = String(highScore);
-      kicker.textContent = result.won ? 'CHRISTMAS CHAMPION!' : 'THE GRINCH TAKES THIS ROUND';
-      title.textContent = result.won ? 'YOU WIN THE ROUND!' : 'GRINCH WINS THE ROUND!';
-      message.textContent = `Match ${result.playerScore}–${result.opponentScore} · bonus ${result.bonusScore} · total ${result.totalScore} · high ${highScore}`;
+      overlay.classList.toggle('championship-finish', result.won);
+      kicker.textContent = result.won ? 'CHRISTMAS CHAMPION!' : 'TOURNAMENT OVER';
+      title.textContent = result.won ? 'CHAMPIONSHIP WON!' : `${opponentName.textContent} WINS THE ROUND!`;
+      const podiumText = result.podium ? ` 1. GNOME · 2. ${result.podium.second} · 3. ${result.podium.third}.` : '';
+      message.textContent = `${result.won ? podiumText : `Match ${result.playerScore}–${result.opponentScore} · bonus ${result.bonusScore} ·`} total ${result.totalScore} · high ${highScore}${result.cheated ? '. CHEAT — high score not saved.' : ''}`;
       startButton.textContent = 'PLAY AGAIN →';
       startButton.hidden = false;
       pauseButton.textContent = 'PAUSE';
       overlay.hidden = false;
       skipBonusButton.hidden = true;
-      status.textContent = result.won ? 'Championship match complete.' : 'Match over. Win to unlock Snowball Catch.';
+      status.textContent = result.won ? 'Championship complete.' : 'Tournament over. PLAY AGAIN starts at match 1.';
       playSound(result.won ? 'win' : 'hurt');
     },
     sound: playSound,
@@ -205,12 +228,19 @@ export function mount(container: HTMLElement): RunningGame {
   startButton.addEventListener('click', () => {
     unlockAudio();
     clearInput();
+    if (currentPhase === 'between-matches') {
+      overlay.hidden = true;
+      karateScene.nextMatch();
+      gameCanvas.focus();
+      return;
+    }
     controls.paused = false;
     controls.started = true;
     pauseButton.textContent = 'PAUSE';
     startButton.hidden = false;
     playing = true;
     overlay.hidden = true;
+    overlay.classList.remove('championship-finish');
     if (hasStarted) {
       game.scene.stop('gnome-karate');
       game.scene.start('gnome-karate');
@@ -220,7 +250,7 @@ export function mount(container: HTMLElement): RunningGame {
   }, { signal: abort.signal });
 
   function togglePause(): void {
-    if (!playing) return;
+    if (!playing || currentPhase === 'between-matches') return;
     controls.paused = !controls.paused;
     clearInput();
     pauseButton.textContent = controls.paused ? 'RESUME' : 'PAUSE';
@@ -253,6 +283,13 @@ export function mount(container: HTMLElement): RunningGame {
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Escape') {
       if (!event.repeat) togglePause();
+      return;
+    }
+    if (event.code === 'KeyL' && event.shiftKey) {
+      if (playing && !controls.paused && currentPhase === 'fight' && !event.repeat) {
+        event.preventDefault();
+        controls.cheatNext = true;
+      }
       return;
     }
     if (event.target instanceof HTMLElement && event.target.closest('button, a')) return;

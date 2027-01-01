@@ -45,7 +45,7 @@ export function attackPhase(fighter: Fighter): AttackPhase {
   return 'recovery';
 }
 
-export function updateFighter(fighter: Fighter, input: FighterInput, deltaSeconds: number, minX: number, maxX: number): void {
+export function updateFighter(fighter: Fighter, input: FighterInput, deltaSeconds: number, minX: number, maxX: number, speed = 165): void {
   fighter.animation += deltaSeconds;
   fighter.flash = Math.max(0, fighter.flash - deltaSeconds);
   fighter.invulnerable = Math.max(0, fighter.invulnerable - deltaSeconds);
@@ -90,7 +90,7 @@ export function updateFighter(fighter: Fighter, input: FighterInput, deltaSecond
   }
 
   if (canMove && !fighter.blocking && fighter.jumpHeight === 0) {
-    fighter.x = Math.max(minX, Math.min(maxX, fighter.x + input.move * 165 * deltaSeconds));
+    fighter.x = Math.max(minX, Math.min(maxX, fighter.x + input.move * speed * deltaSeconds));
   }
 }
 

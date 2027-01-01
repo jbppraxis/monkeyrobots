@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 import { createOpponentAI, updateOpponentAI } from './ai';
 import { advanceBonus, catchGift, createBonusState, hitBySnowball, type BonusState } from './bonus';
 import { advanceMatchTimer, awardPoint, newMatch, resolveStrike, type MatchState, type MatchSide } from './combat';
-import { ARENA_HEIGHT, ARENA_WIDTH, FIGHTER_MAX_X, FIGHTER_MIN_X, FLOOR_Y, drawDojo } from './arena';
+import { ARENA_HEIGHT, ARENA_WIDTH, FIGHTER_MAX_X, FIGHTER_MIN_X, FLOOR_Y, drawDojo, drawReferee } from './arena';
 import { applyHitStun, attackPhase, createFighter, faceEachOther, updateFighter, type Fighter, type FighterInput } from './fighter';
+import { OPPONENTS, type OpponentProfile } from './opponents';
+import { advanceTournament, newTournament, recordMatch } from './tournament';
 
 export interface Controls {
   left: boolean;
@@ -15,12 +17,18 @@ export interface Controls {
   block: boolean;
   started: boolean;
   paused: boolean;
+  cheatNext: boolean;
 }
 
-export type GamePhase = 'fight' | 'match-result' | 'bonus' | 'result';
+export type GamePhase = 'fight' | 'match-result' | 'bonus' | 'between-matches' | 'result';
 
 export interface GameStatus {
   phase: GamePhase;
+  matchNumber: number;
+  opponentName: string;
+  nextOpponentName: string | null;
+  totalScore: number;
+  cheated: boolean;
   matchWinner: MatchSide | null;
   playerScore: number;
   opponentScore: number;
@@ -36,6 +44,8 @@ export interface GameResult {
   bonusScore: number;
   totalScore: number;
   won: boolean;
+  cheated: boolean;
+  podium: { second: string; third: string } | null;
 }
 
 export interface GameCallbacks {
@@ -62,6 +72,7 @@ export class GameScene extends Phaser.Scene {
   private readonly callbacks: GameCallbacks;
   private graphics!: Phaser.GameObjects.Graphics;
   private match: MatchState = newMatch();
+  private tournament = newTournament();
   private bonus: BonusState = createBonusState();
   private player: Fighter = createFighter('player', 245);
   private opponent: Fighter = createFighter('opponent', 395);
@@ -73,6 +84,7 @@ export class GameScene extends Phaser.Scene {
   private bonusItems: FallingItem[] = [];
   private bonusSpawnTimer = 0.45;
   private bonusHitFlash = 0;
+  private podiumRunners: readonly [OpponentProfile, OpponentProfile] | null = null;
 
   constructor(controls: Controls, callbacks: GameCallbacks) {
     super('gnome-karate');
@@ -81,18 +93,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.match = newMatch();
-    this.bonus = createBonusState();
-    this.player = createFighter('player', 235);
-    this.opponent = createFighter('opponent', 405);
-    this.opponentAI = createOpponentAI();
-    this.phase = 'fight';
-    this.phaseTimer = 0;
+    this.tournament = newTournament();
     this.elapsed = 0;
-    this.bonusX = ARENA_WIDTH / 2;
-    this.bonusItems = [];
-    this.bonusSpawnTimer = 0.45;
-    this.bonusHitFlash = 0;
+    this.podiumRunners = null;
+    this.resetMatch();
     this.graphics = this.add.graphics().setScrollFactor(0);
     this.callbacks.update(this.status());
     this.draw();
@@ -100,6 +104,19 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (!this.controls.started || this.controls.paused || this.phase === 'result') return;
+    if (this.controls.cheatNext) {
+      this.controls.cheatNext = false;
+      if (this.phase === 'fight') {
+        this.tournament.cheated = true;
+        this.match.outcome = 'player-won';
+        recordMatch(this.tournament, this.match.playerScore, this.match.opponentScore, 0, true);
+        if (advanceTournament(this.tournament)) this.resetMatch();
+        else this.finishGame();
+        this.callbacks.update(this.status());
+        return;
+      }
+    }
+    if (this.phase === 'between-matches') return;
     const dt = Math.min(delta, 50) / 1000;
     this.elapsed += dt;
     if (this.phase === 'fight') this.updateFight(dt);
@@ -117,15 +134,18 @@ export class GameScene extends Phaser.Scene {
       block: this.controls.block,
       attack: this.controls.punch ? 'punch' : this.controls.highKick ? 'high-kick' : this.controls.lowKick ? 'low-kick' : null,
     };
-    const opponentInput = updateOpponentAI(this.opponentAI, this.opponent, this.player, dt);
+    const profile = this.opponentProfile();
+    const opponentInput = updateOpponentAI(this.opponentAI, this.opponent, this.player, dt, Math.random, profile);
     updateFighter(this.player, playerInput, dt, FIGHTER_MIN_X, FIGHTER_MAX_X);
-    updateFighter(this.opponent, opponentInput, dt, FIGHTER_MIN_X, FIGHTER_MAX_X);
+    updateFighter(this.opponent, opponentInput, dt, FIGHTER_MIN_X, FIGHTER_MAX_X, profile.speed);
     faceEachOther(this.player, this.opponent);
     this.separateFighters();
     this.resolveAttacks();
 
     if (this.match.outcome !== 'playing') {
       this.phase = 'match-result';
+      this.clearControls();
+      this.podiumRunners = null;
       this.phaseTimer = 3.5;
       if (this.match.outcome === 'player-won') this.callbacks.sound('win');
     } else if (this.match.suddenDeath && this.match.secondsLeft === 0) {
@@ -179,6 +199,7 @@ export class GameScene extends Phaser.Scene {
     this.phaseTimer -= dt;
     if (this.phaseTimer <= 0) {
       if (this.match.outcome === 'opponent-won') {
+        recordMatch(this.tournament, this.match.playerScore, this.match.opponentScore, 0, false);
         this.finishGame();
         return;
       }
@@ -222,29 +243,99 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.bonusItems = this.bonusItems.filter((item) => item.y < ARENA_HEIGHT + 20);
-    if (this.bonus.outcome === 'complete') this.finishGame();
+    if (this.bonus.outcome === 'complete') this.completeBonus();
+  }
+
+  private completeBonus(): void {
+    if (this.phase !== 'bonus') return;
+    recordMatch(this.tournament, this.match.playerScore, this.match.opponentScore, this.bonus.score, true);
+    this.clearControls();
+    if (this.tournament.outcome === 'won') this.finishGame();
+    else this.phase = 'between-matches';
+    this.callbacks.update(this.status());
+  }
+
+  public nextMatch(): void {
+    if (this.controls.paused || this.phase !== 'between-matches') return;
+    if (advanceTournament(this.tournament)) {
+      this.resetMatch();
+      this.callbacks.update(this.status());
+    }
+  }
+
+  private clearControls(): void {
+    this.controls.left = false;
+    this.controls.right = false;
+    this.controls.jump = false;
+    this.controls.punch = false;
+    this.controls.highKick = false;
+    this.controls.lowKick = false;
+    this.controls.block = false;
+    this.controls.cheatNext = false;
+  }
+
+  private resetMatch(): void {
+    this.match = newMatch();
+    this.bonus = createBonusState();
+    this.player = createFighter('player', 235);
+    this.opponent = createFighter('opponent', 405);
+    this.opponentAI = createOpponentAI();
+    this.phase = 'fight';
+    this.phaseTimer = 0;
+    this.bonusX = ARENA_WIDTH / 2;
+    this.bonusItems = [];
+    this.bonusHitFlash = 0;
+    this.bonusSpawnTimer = 0.45;
+    this.clearControls();
+  }
+
+  private opponentProfile() {
+    const profile = OPPONENTS[this.tournament.matchIndex];
+    if (!profile) throw new Error(`Invalid tournament match: ${this.tournament.matchIndex}`);
+    return profile;
   }
 
   private finishGame(): void {
     if (this.phase === 'result') return;
     this.phase = 'result';
-    const totalScore = this.match.playerScore * 1000 + this.bonus.score;
+    const won = this.tournament.outcome === 'won';
+    if (won) this.podiumRunners = this.choosePodiumRunners();
+    this.draw();
+    const totalScore = this.tournament.totalScore;
     this.callbacks.finish({
       playerScore: this.match.playerScore,
       opponentScore: this.match.opponentScore,
       bonusScore: this.bonus.score,
       totalScore,
-      won: this.match.outcome === 'player-won',
+      won,
+      cheated: this.tournament.cheated,
+      podium: this.podiumRunners
+        ? { second: this.podiumRunners[0].name, third: this.podiumRunners[1].name }
+        : null,
     });
   }
 
+  private choosePodiumRunners(): readonly [OpponentProfile, OpponentProfile] {
+    const remaining = [...OPPONENTS] as OpponentProfile[];
+    const secondIndex = Math.floor(Math.random() * remaining.length);
+    const second = remaining.splice(secondIndex, 1)[0];
+    const thirdIndex = Math.floor(Math.random() * remaining.length);
+    const third = remaining.splice(thirdIndex, 1)[0];
+    return [second, third];
+  }
+
   public skipBonus(): void {
-    if (this.phase === 'bonus') this.finishGame();
+    if (this.phase === 'bonus' && !this.controls.paused) this.completeBonus();
   }
 
   private status(): GameStatus {
     return {
       phase: this.phase,
+      matchNumber: this.tournament.matchIndex + 1,
+      opponentName: this.opponentProfile().name,
+      nextOpponentName: OPPONENTS[this.tournament.matchIndex + 1]?.name ?? null,
+      totalScore: this.tournament.totalScore,
+      cheated: this.tournament.cheated,
       matchWinner: this.match.outcome === 'playing' ? null : this.match.outcome === 'player-won' ? 'player' : 'opponent',
       playerScore: this.match.playerScore,
       opponentScore: this.match.opponentScore,
@@ -258,8 +349,13 @@ export class GameScene extends Phaser.Scene {
   private draw(): void {
     const g = this.graphics;
     drawDojo(g, this.elapsed);
+    drawReferee(g);
     if (this.phase === 'bonus') {
       this.drawBonus(g);
+      return;
+    }
+    if (this.phase === 'result' && this.tournament.outcome === 'won' && this.podiumRunners) {
+      this.drawVictoryPodium(g);
       return;
     }
     this.drawFighter(g, this.player);
@@ -267,14 +363,15 @@ export class GameScene extends Phaser.Scene {
     if (this.phase === 'match-result') this.drawMatchResult(g);
   }
 
-  private drawFighter(g: Phaser.GameObjects.Graphics, fighter: Fighter): void {
+  private drawFighter(g: Phaser.GameObjects.Graphics, fighter: Fighter, profileOverride?: OpponentProfile): void {
     if (fighter.invulnerable > 0 && Math.floor(fighter.invulnerable * 10) % 2 === 0) return;
     const x = Math.round(fighter.x);
     const feet = FLOOR_Y - fighter.jumpHeight;
     const facing = fighter.facing;
     const isPlayer = fighter.side === 'player';
-    const color = isPlayer ? 0xc94758 : 0x45955c;
-    const highlight = isPlayer ? 0xf06e6a : 0x72bd72;
+    const profile = profileOverride ?? this.opponentProfile();
+    const color = isPlayer ? 0xc94758 : profile.color;
+    const highlight = isPlayer ? 0xf06e6a : profile.highlight;
     const walk = fighter.hitStun > 0 ? 0 : Math.floor(fighter.animation * 8) % 2;
 
     if (fighter.flash > 0) g.fillStyle(0xf8edcc);
@@ -303,12 +400,31 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(0xb83c51).fillRect(x - 20, feet - 96, 40, 11).fillRect(x - 12, feet - 108, 29, 14).fillRect(x + 9, feet - 116, 13, 9).fillRect(x - 22, feet - 91, 44, 5);
       g.fillStyle(0xf4dfb8).fillRect(x - 20, feet - 87, 40, 4).fillRect(x - 12, feet - 112, 25, 4);
       g.fillStyle(0xe5a45b).fillRect(x - 16, feet - 101, 6, 5).fillRect(x + 10, feet - 101, 6, 5);
-    } else {
+    } else if (profile.kind === 'grinch') {
       g.fillStyle(0x2d523e).fillRect(x - 16, feet - 96, 32, 12).fillRect(x - 9, feet - 108, 24, 14).fillRect(x - 20, feet - 91, 40, 5);
       g.fillStyle(0x25243b).fillRect(x - 15, feet - 68, 30, 8).fillRect(x - 12, feet - 61, 24, 5);
       g.fillStyle(0xe75b65).fillRect(x - 12, feet - 86, 8, 3).fillRect(x + 4, feet - 86, 8, 3);
       g.fillStyle(0xf4d16e).fillRect(x - 10, feet - 85, 3, 3).fillRect(x + 6, feet - 85, 3, 3);
       g.fillStyle(0x25243b).fillRect(x - 12, feet - 89, 10, 2).fillRect(x + 2, feet - 89, 10, 2);
+    } else {
+      g.fillStyle(0x25243b).fillRect(x - 10, feet - 81, 4, 4).fillRect(x + 6, feet - 81, 4, 4);
+      if (profile.kind === 'snowman') {
+        g.fillStyle(0x25243b).fillRect(x - 20, feet - 94, 40, 6).fillRect(x - 13, feet - 111, 26, 18);
+        g.fillStyle(0xe5a45b).fillRect(x + facing * 4, feet - 76, 12, 4);
+        g.fillStyle(0x25243b).fillRect(x - 2, feet - 48, 4, 4).fillRect(x - 2, feet - 36, 4, 4);
+      } else if (profile.kind === 'viking') {
+        g.fillStyle(0x9ba9b0).fillRect(x - 17, feet - 99, 34, 15);
+        g.fillStyle(0xf4e7c7).fillRect(x - 25, feet - 106, 8, 14).fillRect(x + 17, feet - 106, 8, 14);
+        g.fillStyle(0xe5a45b).fillRect(x - 17, feet - 69, 34, 14).fillRect(x - 10, feet - 55, 20, 8);
+      } else if (profile.kind === 'grandma') {
+        g.fillStyle(0xd7e3e3).fillRect(x - 19, feet - 95, 38, 9).fillRect(x + 9, feet - 103, 13, 9);
+        g.fillStyle(0x806698).fillRect(x - 12, feet - 83, 10, 8).fillRect(x + 2, feet - 83, 10, 8);
+        g.fillStyle(0xf4f0e2).fillRect(x - 10, feet - 81, 6, 4).fillRect(x + 4, feet - 81, 6, 4);
+      } else {
+        g.fillStyle(0x8d3149).fillRect(x - 19, feet - 98, 38, 12).fillRect(x - 8, feet - 111, 25, 14);
+        g.fillStyle(0xf4e7c7).fillRect(x - 19, feet - 88, 38, 4).fillRect(x - 17, feet - 68, 34, 13);
+        g.fillStyle(0xe75b65).fillRect(x - 10, feet - 81, 4, 4).fillRect(x + 6, feet - 81, 4, 4);
+      }
     }
     g.fillStyle(0x28273b).fillRect(x + facing * 7 - 2, feet - 77, 4, 4);
 
@@ -325,11 +441,11 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(0x80614d).fillRect(x - facing * 16, feet - 48, 12, 8);
     } else if (attacking && attackPhaseNow === 'active' && fighter.attack === 'high-kick') {
       g.fillStyle(0x25243b).fillRect(x + facing * 15, feet - 24, 24, 10);
-      g.fillStyle(isPlayer ? 0xc94758 : 0x45955c).fillRect(x + facing * 35, feet - 32, 14, 9);
+      g.fillStyle(color).fillRect(x + facing * 35, feet - 32, 14, 9);
       g.fillStyle(0x25243b).fillRect(x - facing * 13, feet - 19, 11, 6);
     } else if (attacking && attackPhaseNow === 'active' && fighter.attack === 'low-kick') {
       g.fillStyle(0x25243b).fillRect(x + facing * 14, feet - 19, 24, 9);
-      g.fillStyle(isPlayer ? 0xc94758 : 0x45955c).fillRect(x + facing * 35, feet - 17, 14, 8);
+      g.fillStyle(color).fillRect(x + facing * 35, feet - 17, 14, 8);
       g.fillStyle(0x25243b).fillRect(x - facing * 14, feet - 19, 12, 7);
     } else {
       g.fillStyle(0x80614d).fillRect(x + facing * 14, feet - 47, 13, 8);
@@ -345,6 +461,29 @@ export class GameScene extends Phaser.Scene {
     if (fighter.attack && attackPhaseNow === 'active' && !fighter.attackLanded) {
       g.fillStyle(0xf6d16e).fillRect(x + facing * 48, feet - (fighter.attack === 'low-kick' ? 14 : 53), 6, 6);
     }
+  }
+
+  private drawVictoryPodium(g: Phaser.GameObjects.Graphics): void {
+    if (!this.podiumRunners) return;
+    const [secondProfile, thirdProfile] = this.podiumRunners;
+
+    g.fillStyle(0x9f6557).fillRect(150, 234, 120, 48).fillRect(270, 205, 100, 77).fillRect(370, 247, 120, 35);
+    g.fillStyle(0xe5a45b).fillRect(150, 234, 120, 7).fillRect(270, 205, 100, 9).fillRect(370, 247, 120, 7);
+    g.fillStyle(0xf3cb73).fillRect(205, 252, 10, 14).fillRect(315, 226, 12, 18).fillRect(425, 258, 15, 12);
+    g.fillStyle(0x28273b).fillRect(205, 255, 10, 3).fillRect(315, 238, 5, 4).fillRect(425, 261, 5, 3).fillRect(435, 264, 3, 3);
+
+    const winner = createFighter('player', 320);
+    winner.jumpHeight = 77;
+    winner.facing = 1;
+    const second = createFighter('opponent', 210);
+    second.jumpHeight = 48;
+    second.facing = 1;
+    const third = createFighter('opponent', 430);
+    third.jumpHeight = 35;
+    third.facing = -1;
+    this.drawFighter(g, second, secondProfile);
+    this.drawFighter(g, third, thirdProfile);
+    this.drawFighter(g, winner);
   }
 
   private drawMatchResult(g: Phaser.GameObjects.Graphics): void {

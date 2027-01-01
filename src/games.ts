@@ -23,7 +23,7 @@ export const games: readonly GameEntry[] = [
   {
     id: 'gnome-karate',
     name: 'Gnome Karate',
-    description: 'Trade festive karate strikes with the Grinch and catch Christmas gifts in a retro dojo.',
+    description: 'Defeat five festive karate opponents and catch Christmas gifts on your way to the championship.',
     preview: gnomeKaratePreview,
     status: 'available',
     load: () => import('./games/gnome-karate'),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createOpponentAI, updateOpponentAI } from './ai';
 import { createFighter, updateFighter } from './fighter';
+import { OPPONENTS } from './opponents';
 
 describe('Grinch opponent AI', () => {
   it('closes distance and sometimes blocks an active attack', () => {
@@ -15,5 +16,13 @@ describe('Grinch opponent AI', () => {
     const response = updateOpponentAI(ai, opponent, player, 0.01, () => 0);
     expect(response.block).toBe(true);
     expect(response.attack).toBeNull();
+  });
+
+  it.each(OPPONENTS)('uses $name attack preference at effective range', (profile) => {
+    const player = createFighter('player', 300);
+    const opponent = createFighter('opponent', 350);
+    expect(updateOpponentAI(createOpponentAI(), opponent, player, 0.4, () => 0, profile).attack).toBe(profile.preferredAttack);
+    opponent.x = 380;
+    expect(updateOpponentAI(createOpponentAI(), opponent, player, 0.4, () => 0, profile).move).toBe(-1);
   });
 });

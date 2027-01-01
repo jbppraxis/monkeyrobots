@@ -47,8 +47,11 @@ Gnome Wars har tre områder: Main Street, Villa Road og Town Square. Med konstan
 - **Pil op eller W:** Hop.
 - **Z:** Slå. **X:** Højt spark. **C:** Lavt spark. **V eller mellemrum:** Blokér.
 - **Escape:** Pause/genoptag. På mobil bruges touchknapperne.
+- **Shift + L:** Vind den aktive kamp og gå direkte til næste modstander uden bonusrunde. Virker ikke i pause, menuer eller bonusrunder; tast gentagelse ignoreres. Cheat giver ingen ekstra point og deaktiverer highscore for hele gennemspilningen.
 
-Vind ved at nå 3 point før Grinch-gnommen eller ved at føre, når 60-sekunders timeren løber ud. Uafgjort går til sudden death. Angreb skal ramme inden for rækkevidde og timing; blokering og velplacerede counters betyder noget. Efter et træf er begge kæmpere kortvarigt beskyttede mod nye træf. Kun efter en sejr følger 30 sekunders Snowball Catch: fang gaver, undgå snebolde, og sæt bonuspoint på din samlede score. High score gemmes lokalt i browseren. Første version har én modstander og én arena; turneringsstigen og de øvrige bonusspil er udskudt.
+Turneringen har fem modstandere i samme jule-dojo: **Grinch → Snowman → Viking → Grandma → Evil Santa**. De har forskellige udseender, bevægelseshastigheder og kampstile med stigende sværhedsgrad. Vind ved at nå 3 point eller ved at føre, når 60-sekunders timeren løber ud. Uafgjort går til sudden death. Angreb skal ramme inden for rækkevidde og timing; blokering og velplacerede counters betyder noget. Efter et træf er den ramte kæmper beskyttet mod nye træf i 1,1 sekund.
+
+Kun efter en normal sejr følger 30 sekunders Snowball Catch, også efter finalen: fang gaver og undgå snebolde. **SKIP BONUS ROUND** afslutter bonussen og beholder optjente bonuspoint. Efter kamp 1–4 vises resultatet og næste modstander; tryk **NEXT MATCH** for at fortsætte. Et nederlag afslutter turneringen. Samlet score er spillerens kamppoint × 1000 plus bonuspoint fra alle spillede kampe, også kamppoint fra et nederlag. Highscore gemmes lokalt ved turneringens afslutning, medmindre cheat har været brugt. **PLAY AGAIN** starter fra kamp 1 og nulstiller cheat.
 
 ## Tilføj et spil
 
