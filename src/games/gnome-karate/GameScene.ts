@@ -290,16 +290,27 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0x332d43).fillRect(x - 19, feet - 20, 38, 4);
 
     g.fillStyle(fighter.flash > 0 ? 0xf8edcc : isPlayer ? 0xf4cdb0 : highlight);
-    g.fillRect(x - 14, feet - 83, 28, 24);
+    g.fillRect(x - 15, feet - 87, 30, 28);
+    g.fillStyle(0x9f6557).fillRect(x - 3, feet - 80, 8, 7);
     if (isPlayer) {
-      g.fillStyle(0xf5eee0).fillRect(x - 16, feet - 66, 32, 13).fillRect(x - 12, feet - 56, 24, 7);
-      g.fillStyle(0xb83c51).fillRect(x - 18, feet - 91, 34, 10).fillRect(x - 9, feet - 101, 24, 12).fillRect(x + 8, feet - 108, 12, 9);
-      g.fillStyle(0xf4dfb8).fillRect(x - 18, feet - 83, 34, 4);
+      g.fillStyle(fighter.flash > 0 ? 0xf8edcc : 0x25243b).fillRect(x - 10, feet - 78, 5, 4).fillRect(x + 5, feet - 78, 5, 4);
+      g.fillStyle(0x25243b).fillRect(x - 4, feet - 69, 8, 3);
     } else {
-      g.fillStyle(0x2d523e).fillRect(x - 14, feet - 91, 28, 10).fillRect(x - 7, feet - 101, 20, 12);
-      g.fillStyle(0x25243b).fillRect(x - 14, feet - 66, 28, 7);
+      g.fillStyle(0x25243b).fillRect(x - 3, feet - 72, 3, 3).fillRect(x + 2, feet - 72, 3, 3);
     }
-    g.fillStyle(0x28273b).fillRect(x + facing * 6 - 2, feet - 77, 4, 4);
+    if (isPlayer) {
+      g.fillStyle(0xf5eee0).fillRect(x - 18, feet - 68, 36, 10).fillRect(x - 22, feet - 61, 44, 5).fillRect(x - 14, feet - 58, 28, 5);
+      g.fillStyle(0xb83c51).fillRect(x - 20, feet - 96, 40, 11).fillRect(x - 12, feet - 108, 29, 14).fillRect(x + 9, feet - 116, 13, 9).fillRect(x - 22, feet - 91, 44, 5);
+      g.fillStyle(0xf4dfb8).fillRect(x - 20, feet - 87, 40, 4).fillRect(x - 12, feet - 112, 25, 4);
+      g.fillStyle(0xe5a45b).fillRect(x - 16, feet - 101, 6, 5).fillRect(x + 10, feet - 101, 6, 5);
+    } else {
+      g.fillStyle(0x2d523e).fillRect(x - 16, feet - 96, 32, 12).fillRect(x - 9, feet - 108, 24, 14).fillRect(x - 20, feet - 91, 40, 5);
+      g.fillStyle(0x25243b).fillRect(x - 15, feet - 68, 30, 8).fillRect(x - 12, feet - 61, 24, 5);
+      g.fillStyle(0xe75b65).fillRect(x - 12, feet - 86, 8, 3).fillRect(x + 4, feet - 86, 8, 3);
+      g.fillStyle(0xf4d16e).fillRect(x - 10, feet - 85, 3, 3).fillRect(x + 6, feet - 85, 3, 3);
+      g.fillStyle(0x25243b).fillRect(x - 12, feet - 89, 10, 2).fillRect(x + 2, feet - 89, 10, 2);
+    }
+    g.fillStyle(0x28273b).fillRect(x + facing * 7 - 2, feet - 77, 4, 4);
 
     const attackPhaseNow = attackPhase(fighter);
     const attacking = fighter.attack !== null;

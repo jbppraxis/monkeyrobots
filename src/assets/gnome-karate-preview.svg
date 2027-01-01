@@ -4,6 +4,19 @@
   <rect x="34" y="52" width="572" height="188" fill="#d34c5b"/>
   <rect x="44" y="61" width="552" height="169" fill="#393255"/>
   <rect x="86" y="78" width="468" height="127" fill="#252342"/>
+  <g fill="#292844">
+    <rect x="100" y="78" width="5" height="127"/><rect x="167" y="78" width="5" height="127"/>
+    <rect x="234" y="78" width="5" height="127"/><rect x="301" y="78" width="5" height="127"/>
+    <rect x="368" y="78" width="5" height="127"/><rect x="435" y="78" width="5" height="127"/>
+    <rect x="502" y="78" width="5" height="127"/>
+  </g>
+  <g fill="#51495f">
+    <rect x="105" y="78" width="2" height="127"/><rect x="172" y="78" width="2" height="127"/>
+    <rect x="239" y="78" width="2" height="127"/><rect x="306" y="78" width="2" height="127"/>
+    <rect x="373" y="78" width="2" height="127"/><rect x="440" y="78" width="2" height="127"/>
+    <rect x="507" y="78" width="2" height="127"/>
+  </g>
+  <rect x="86" y="140" width="468" height="5" fill="#292844"/><rect x="86" y="145" width="468" height="2" fill="#51495f"/>
   <path d="M92 68h456v9H92zM98 206h444v8H98z" fill="#f1d179"/>
   <g fill="#e4c56f">
     <circle cx="128" cy="48" r="6"/><circle cx="204" cy="48" r="6"/><circle cx="280" cy="48" r="6"/>
@@ -15,6 +28,8 @@
     <rect x="-18" y="236" width="15" height="25" fill="#27243c"/><rect x="5" y="236" width="15" height="25" fill="#27243c"/>
     <rect x="-20" y="185" width="42" height="53" fill="#c94758"/><rect x="-19" y="226" width="40" height="7" fill="#f0cd73"/>
     <rect x="-15" y="155" width="31" height="31" fill="#f4cdb0"/><rect x="-18" y="170" width="36" height="13" fill="#f5eee0"/>
+    <rect x="-3" y="159" width="8" height="7" fill="#9f6557"/><rect x="-11" y="157" width="5" height="3" fill="#24243b"/><rect x="7" y="157" width="5" height="3" fill="#24243b"/>
+    <rect x="-5" y="172" width="10" height="3" fill="#24243b"/>
     <path d="M-19 151h39v-10H-7v-12h25v-10H-5v12h-14z" fill="#b83c51"/>
     <rect x="-3" y="142" width="5" height="5" fill="#24243b"/>
     <path d="M20 205l28-28 17 10-29 31z" fill="#80614d"/><rect x="55" y="171" width="14" height="12" fill="#f0c6a9"/>
@@ -23,6 +38,7 @@
     <rect x="-18" y="236" width="15" height="25" fill="#27243c"/><rect x="5" y="236" width="15" height="25" fill="#27243c"/>
     <rect x="-20" y="185" width="42" height="53" fill="#45955c"/><rect x="-19" y="226" width="40" height="7" fill="#25243b"/>
     <rect x="-15" y="155" width="31" height="31" fill="#72bd72"/><rect x="-18" y="168" width="36" height="10" fill="#2d523e"/>
+    <rect x="-3" y="159" width="8" height="7" fill="#9f6557"/><rect x="-11" y="157" width="5" height="3" fill="#25243b"/><rect x="7" y="157" width="5" height="3" fill="#25243b"/>
     <path d="M-19 151h39v-10H-7v-12h25v-10H-5v12h-14z" fill="#286b4d"/>
     <rect x="-3" y="142" width="5" height="5" fill="#f4d16e"/>
     <path d="M-22 201l-29-24-16 10 30 31z" fill="#286b4d"/><rect x="-65" y="171" width="14" height="12" fill="#72bd72"/>

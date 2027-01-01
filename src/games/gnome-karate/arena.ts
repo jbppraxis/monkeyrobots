@@ -10,10 +10,23 @@ export function drawDojo(g: Phaser.GameObjects.Graphics, time: number): void {
   g.clear();
   g.fillStyle(0x171a38).fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
   g.fillStyle(0x26254a).fillRect(0, 32, ARENA_WIDTH, 220);
-  g.fillStyle(0x393255).fillRect(0, 42, ARENA_WIDTH, 14).fillRect(0, 242, ARENA_WIDTH, 12);
+  g.fillStyle(0x393255).fillRect(0, 42, ARENA_WIDTH, 14).fillRect(0, 238, ARENA_WIDTH, 16);
+
+  g.fillStyle(0x1d1d3b).fillRect(0, 56, ARENA_WIDTH, 182);
+  g.fillStyle(0x302e50).fillRect(52, 56, 536, 182);
+  g.fillStyle(0x3d3a5c).fillRect(52, 56, 536, 6).fillRect(52, 232, 536, 6);
+
+  for (let x = 52; x <= 588; x += 67) {
+    g.fillStyle(0x292844).fillRect(x, 62, 5, 170);
+    g.fillStyle(0x51495f).fillRect(x + 5, 62, 2, 170);
+  }
+  g.fillStyle(0x292844).fillRect(52, 121, 536, 5).fillRect(52, 177, 536, 5);
+  g.fillStyle(0x51495f).fillRect(52, 126, 536, 2).fillRect(52, 182, 536, 2);
 
   g.fillStyle(0xd34c5b).fillRect(26, 54, 58, 174).fillRect(556, 54, 58, 174);
   g.fillStyle(0xf1d179).fillRect(32, 63, 46, 8).fillRect(562, 63, 46, 8);
+  g.fillStyle(0xa83d52).fillRect(26, 54, 58, 8).fillRect(556, 54, 58, 8);
+  g.fillStyle(0x8d3149).fillRect(26, 220, 58, 8).fillRect(556, 220, 58, 8);
   g.fillStyle(0x37334f).fillRect(95, 78, 450, 122);
   g.fillStyle(0x6a5575).fillRect(106, 88, 428, 100);
   g.fillStyle(0x292642).fillRect(114, 96, 412, 84);
@@ -29,6 +42,11 @@ export function drawDojo(g: Phaser.GameObjects.Graphics, time: number): void {
   g.fillStyle(0xf4e7c7).fillRect(309, 69, 22, 16);
   g.fillStyle(0x36435e).fillRect(318, 73, 4, 5);
   g.fillStyle(0x395c5f).fillRect(309, 77, 5, 6).fillRect(326, 77, 5, 6);
+  g.fillStyle(0x20243b).fillRect(305, 88, 30, 4);
+
+  g.fillStyle(0x20243b).fillRect(133, 184, 34, 15).fillRect(473, 184, 34, 15);
+  g.fillStyle(0xe4c56f).fillRect(138, 189, 24, 5).fillRect(478, 189, 24, 5);
+  g.fillStyle(0x7d4c5a).fillRect(141, 176, 18, 8).fillRect(481, 176, 18, 8);
 
   g.fillStyle(0xe4c56f);
   for (let x = 100; x < 555; x += 38) {
