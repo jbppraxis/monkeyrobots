@@ -19,10 +19,11 @@ describe('Gnome Karate fighter actions', () => {
     updateFighter(fighter, { ...idleInput, move: 1 }, 0.2, 100, 540);
     expect(fighter.x).toBe(540);
     updateFighter(fighter, { ...idleInput, attack: 'high-kick' }, 0, 100, 540);
-    applyHitStun(fighter, 0.4);
+    applyHitStun(fighter, 0.4, 1.1);
     updateFighter(fighter, { ...idleInput, move: -1 }, 0.1, 100, 540);
     expect(fighter.x).toBe(540);
     expect(fighter.attack).toBeNull();
     expect(fighter.hitStun).toBeCloseTo(0.3);
+    expect(fighter.invulnerable).toBeCloseTo(1);
   });
 });

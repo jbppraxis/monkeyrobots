@@ -74,7 +74,7 @@ test('Gnome Wars loads, collects a weapon, pauses and restarts', async ({ page }
   expect(errors).toEqual([]);
 });
 
-test('Gnome Karate launches the match and transitions to Snowball Catch', async ({ page }) => {
+test('Gnome Karate launches the match and follows the correct result path', async ({ page }) => {
   test.setTimeout(60_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -90,14 +90,52 @@ test('Gnome Karate launches the match and transitions to Snowball Catch', async 
   await expect(page.locator('#round-result')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#round-result-title')).toHaveText(/YOU WIN THE ROUND!|GRINCH WINS THE ROUND!/);
   await expect(page.locator('#round-result-score')).toHaveText(/^YOU \d+ — \d+ GRINCH$/);
-  await expect(page.locator('#round')).toHaveText('BONUS', { timeout: 30_000 });
   await page.keyboard.up('ArrowRight');
   await page.keyboard.up('KeyZ');
-  await expect(page.locator('#game-status')).toHaveText(/ROUND (WON|LOST) \d+–\d+\. Catch gifts; dodge snowballs!/);
-  await expect(page.locator('#round')).toHaveText('FINAL', { timeout: 35_000 });
+  const winner = await page.locator('#round-result-title').textContent();
+  if (winner === 'YOU WIN THE ROUND!') {
+    await expect(page.locator('#round-result-next')).toHaveText('SNOWBALL CATCH NEXT');
+    await expect(page.locator('#round')).toHaveText('BONUS', { timeout: 10_000 });
+    await expect(page.locator('#game-status')).toHaveText(/ROUND WON \d+–\d+\. Catch gifts; dodge snowballs!/);
+    await expect(page.locator('#round')).toHaveText('FINAL', { timeout: 35_000 });
+  } else {
+    await expect(page.locator('#round-result-next')).toHaveText('MATCH OVER');
+    await expect(page.locator('#round')).toHaveText('FINAL', { timeout: 10_000 });
+    await expect(page.locator('#game-status')).toHaveText('Match over. Win to unlock Snowball Catch.');
+  }
   await expect(page.locator('#overlay')).toBeVisible();
   await expect(page.locator('#high-score')).toHaveText(/^\d+$/);
   expect(errors).toEqual([]);
+});
+
+test('winning Gnome Karate unlocks Snowball Catch', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.99; });
+  await page.goto('./#play/gnome-karate');
+  await page.getByRole('button', { name: 'START MATCH' }).click();
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('KeyZ');
+  await expect(page.locator('#round-result-title')).toHaveText('YOU WIN THE ROUND!', { timeout: 25_000 });
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('KeyZ');
+  await expect(page.locator('#round-result-next')).toHaveText('SNOWBALL CATCH NEXT');
+  await expect(page.locator('#round')).toHaveText('BONUS', { timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'SKIP BONUS ROUND' })).toBeVisible();
+  await page.getByRole('button', { name: 'SKIP BONUS ROUND' }).click();
+  await expect(page.locator('#overlay')).toBeVisible();
+  await expect(page.locator('#overlay-title')).toHaveText('YOU WIN THE ROUND!');
+});
+
+test('losing Gnome Karate ends without a bonus round', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.1; });
+  await page.goto('./#play/gnome-karate');
+  await page.getByRole('button', { name: 'START MATCH' }).click();
+  await page.keyboard.down('ArrowRight');
+  await expect(page.locator('#round-result-title')).toHaveText('GRINCH WINS THE ROUND!', { timeout: 25_000 });
+  await page.keyboard.up('ArrowRight');
+  await expect(page.locator('#round-result-next')).toHaveText('MATCH OVER');
+  await expect(page.locator('#round')).toHaveText('FINAL', { timeout: 10_000 });
+  await expect(page.locator('#bonus-score')).toHaveText('0');
+  await expect(page.locator('#game-status')).toHaveText('Match over. Win to unlock Snowball Catch.');
 });
 
 test('mobile layout exposes working touch and pause controls', async ({ browser }) => {

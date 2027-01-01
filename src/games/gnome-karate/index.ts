@@ -21,9 +21,10 @@ export function mount(container: HTMLElement): RunningGame {
             <span>BONUS<strong id="bonus-score">0</strong></span>
             <span>HIGH<strong id="high-score">0</strong></span>
           </div>
-          <div class="canvas-wrap"><div id="game-canvas" tabindex="0" aria-label="Gnome Karate game area"></div><div class="game-overlay" id="overlay"><div class="overlay-panel"><p class="eyebrow" id="overlay-kicker">CHRISTMAS CHAMPIONSHIP</p><h2 id="overlay-title">READY, GNOME?</h2><p id="overlay-message">Face the Grinch, land precise strikes, and defend your belt in the Christmas dojo.</p><button class="primary-button" id="start" type="button">START MATCH →</button></div></div><div class="round-result" id="round-result" hidden role="status" aria-live="assertive"><div class="round-result-panel"><p class="eyebrow">ROUND COMPLETE</p><h2 id="round-result-title"></h2><p class="round-result-score" id="round-result-score"></p><strong>SNOWBALL CATCH NEXT</strong></div></div></div>
+          <div class="canvas-wrap"><div id="game-canvas" tabindex="0" aria-label="Gnome Karate game area"></div><div class="game-overlay" id="overlay"><div class="overlay-panel"><p class="eyebrow" id="overlay-kicker">CHRISTMAS CHAMPIONSHIP</p><h2 id="overlay-title">READY, GNOME?</h2><p id="overlay-message">Face the Grinch, land precise strikes, and defend your belt in the Christmas dojo.</p><button class="primary-button" id="start" type="button">START MATCH →</button></div></div><div class="round-result" id="round-result" hidden role="status" aria-live="assertive"><div class="round-result-panel"><p class="eyebrow">ROUND COMPLETE</p><h2 id="round-result-title"></h2><p class="round-result-score" id="round-result-score"></p><strong id="round-result-next"></strong></div></div></div>
         </div>
         <div class="karate-status" id="game-status" aria-live="polite">First to 3 points wins. Time limit: 60 seconds.</div>
+        <button type="button" class="skip-bonus-button" id="skip-bonus" hidden>SKIP BONUS ROUND →</button>
         <div class="karate-controls" aria-label="Game controls">
           <div class="karate-movement"><button type="button" data-control="left" aria-label="Move left">◀</button><button type="button" data-control="right" aria-label="Move right">▶</button><button type="button" data-control="jump" aria-label="Jump">JUMP</button></div>
           <div class="karate-attacks"><button type="button" data-control="punch" aria-label="Punch">PUNCH</button><button type="button" data-control="highKick" aria-label="High kick">HIGH</button><button type="button" data-control="lowKick" aria-label="Low kick">LOW</button><button type="button" data-control="block" aria-label="Block">BLOCK</button></div>
@@ -56,9 +57,11 @@ export function mount(container: HTMLElement): RunningGame {
   const bonusScore = element<HTMLElement>('#bonus-score');
   const highScoreLabel = element<HTMLElement>('#high-score');
   const status = element<HTMLElement>('#game-status');
+  const skipBonusButton = element<HTMLButtonElement>('#skip-bonus');
   const roundResult = element<HTMLDivElement>('#round-result');
   const roundResultTitle = element<HTMLElement>('#round-result-title');
   const roundResultScore = element<HTMLElement>('#round-result-score');
+  const roundResultNext = element<HTMLElement>('#round-result-next');
   const gameCanvas = element<HTMLDivElement>('#game-canvas');
   const abort = new AbortController();
   const keys = new Set<string>();
@@ -137,6 +140,51 @@ export function mount(container: HTMLElement): RunningGame {
     oscillator.stop(audio.currentTime + 0.12);
   }
 
+  const karateScene = new GameScene(controls, {
+    update(gameStatus) {
+      playerScore.textContent = String(gameStatus.playerScore);
+      opponentScore.textContent = String(gameStatus.opponentScore);
+      timer.textContent = gameStatus.suddenDeath ? 'SUDDEN' : String(Math.ceil(gameStatus.phase === 'bonus' ? gameStatus.bonusSecondsLeft : gameStatus.secondsLeft));
+      round.textContent = gameStatus.phase === 'bonus' ? 'BONUS' : gameStatus.phase === 'result' ? 'FINAL' : 'MATCH';
+      bonusScore.textContent = String(gameStatus.bonusScore);
+      highScoreLabel.textContent = String(highScore);
+      skipBonusButton.hidden = gameStatus.phase !== 'bonus';
+      roundResult.hidden = gameStatus.phase !== 'match-result';
+      if (gameStatus.phase === 'match-result' && gameStatus.matchWinner) {
+        roundResultTitle.textContent = gameStatus.matchWinner === 'player' ? 'YOU WIN THE ROUND!' : 'GRINCH WINS THE ROUND!';
+        roundResultScore.textContent = `YOU ${gameStatus.playerScore} — ${gameStatus.opponentScore} GRINCH`;
+        roundResultNext.textContent = gameStatus.matchWinner === 'player' ? 'SNOWBALL CATCH NEXT' : 'MATCH OVER';
+      }
+      if (gameStatus.phase === 'fight') {
+        status.textContent = gameStatus.suddenDeath ? 'SUDDEN DEATH — first clean hit wins!' : 'Block, evade, and strike during your opponent’s recovery.';
+      } else if (gameStatus.phase === 'match-result') {
+        status.textContent = gameStatus.matchWinner === 'player'
+          ? `ROUND WON ${gameStatus.playerScore}–${gameStatus.opponentScore}. Snowball Catch starts shortly.`
+          : `ROUND LOST ${gameStatus.playerScore}–${gameStatus.opponentScore}. Match over.`;
+      } else if (gameStatus.phase === 'bonus') {
+        status.textContent = `ROUND ${gameStatus.matchWinner === 'player' ? 'WON' : 'LOST'} ${gameStatus.playerScore}–${gameStatus.opponentScore}. Catch gifts; dodge snowballs!`;
+      }
+    },
+    finish(result: GameResult) {
+      playing = false;
+      controls.started = false;
+      clearInput();
+      saveHighScore(result.totalScore);
+      highScoreLabel.textContent = String(highScore);
+      kicker.textContent = result.won ? 'CHRISTMAS CHAMPION!' : 'THE GRINCH TAKES THIS ROUND';
+      title.textContent = result.won ? 'YOU WIN THE ROUND!' : 'GRINCH WINS THE ROUND!';
+      message.textContent = `Match ${result.playerScore}–${result.opponentScore} · bonus ${result.bonusScore} · total ${result.totalScore} · high ${highScore}`;
+      startButton.textContent = 'PLAY AGAIN →';
+      startButton.hidden = false;
+      pauseButton.textContent = 'PAUSE';
+      overlay.hidden = false;
+      skipBonusButton.hidden = true;
+      status.textContent = result.won ? 'Championship match complete.' : 'Match over. Win to unlock Snowball Catch.';
+      playSound(result.won ? 'win' : 'hurt');
+    },
+    sound: playSound,
+  });
+
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: gameCanvas,
@@ -146,46 +194,13 @@ export function mount(container: HTMLElement): RunningGame {
     antialias: false,
     backgroundColor: '#171a38',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [new GameScene(controls, {
-      update(gameStatus) {
-        playerScore.textContent = String(gameStatus.playerScore);
-        opponentScore.textContent = String(gameStatus.opponentScore);
-        timer.textContent = gameStatus.suddenDeath ? 'SUDDEN' : String(Math.ceil(gameStatus.phase === 'bonus' ? gameStatus.bonusSecondsLeft : gameStatus.secondsLeft));
-        round.textContent = gameStatus.phase === 'bonus' ? 'BONUS' : gameStatus.phase === 'result' ? 'FINAL' : 'MATCH';
-        bonusScore.textContent = String(gameStatus.bonusScore);
-        highScoreLabel.textContent = String(highScore);
-        roundResult.hidden = gameStatus.phase !== 'match-result';
-        if (gameStatus.phase === 'match-result' && gameStatus.matchWinner) {
-          roundResultTitle.textContent = gameStatus.matchWinner === 'player' ? 'YOU WIN THE ROUND!' : 'GRINCH WINS THE ROUND!';
-          roundResultScore.textContent = `YOU ${gameStatus.playerScore} — ${gameStatus.opponentScore} GRINCH`;
-        }
-        if (gameStatus.phase === 'fight') {
-          status.textContent = gameStatus.suddenDeath ? 'SUDDEN DEATH — first clean hit wins!' : 'Block, evade, and strike during your opponent’s recovery.';
-        } else if (gameStatus.phase === 'match-result') {
-          status.textContent = `${gameStatus.matchWinner === 'player' ? 'ROUND WON' : 'ROUND LOST'} ${gameStatus.playerScore}–${gameStatus.opponentScore}. Snowball Catch starts shortly.`;
-        } else if (gameStatus.phase === 'bonus') {
-          status.textContent = `ROUND ${gameStatus.matchWinner === 'player' ? 'WON' : 'LOST'} ${gameStatus.playerScore}–${gameStatus.opponentScore}. Catch gifts; dodge snowballs!`;
-        }
-      },
-      finish(result: GameResult) {
-        playing = false;
-        controls.started = false;
-        clearInput();
-        saveHighScore(result.totalScore);
-        highScoreLabel.textContent = String(highScore);
-        kicker.textContent = result.won ? 'CHRISTMAS CHAMPION!' : 'THE GRINCH TAKES THIS ROUND';
-        title.textContent = result.won ? 'YOU WIN THE ROUND!' : 'GRINCH WINS THE ROUND!';
-        message.textContent = `Match ${result.playerScore}–${result.opponentScore} · bonus ${result.bonusScore} · total ${result.totalScore} · high ${highScore}`;
-        startButton.textContent = 'PLAY AGAIN →';
-        startButton.hidden = false;
-        pauseButton.textContent = 'PAUSE';
-        overlay.hidden = false;
-        status.textContent = result.won ? 'Championship match complete.' : 'The match and bonus round are complete.';
-        playSound(result.won ? 'win' : 'hurt');
-      },
-      sound: playSound,
-    })],
+    scene: [karateScene],
   });
+
+  skipBonusButton.addEventListener('click', () => {
+    if (!playing || controls.paused) return;
+    karateScene.skipBonus();
+  }, { signal: abort.signal });
 
   startButton.addEventListener('click', () => {
     unlockAudio();

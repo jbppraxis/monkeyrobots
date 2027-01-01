@@ -81,6 +81,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 15
 .karate-hud strong { display: block; margin-top: 5px; color: #f4d378; font-size: 16px; }
 .karate-hud span:nth-child(2) strong { color: #83d2aa; }.karate-hud span:nth-child(3) strong { color: #f1888e; }
 .karate-status { min-height: 32px; padding: 12px 5px 0; color: #a9a7bc; font-size: 11px; text-align: center; }
+.skip-bonus-button { display: block; margin: 8px auto 0; padding: 9px 12px; border: 1px solid #6f6881; background: #26243d; color: #f6d47f; box-shadow: 3px 3px 0 #09091c; font-size: 10px; font-weight: bold; }
 .karate-controls { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; max-width: 760px; margin: 16px auto 0; touch-action: none; }
 .karate-movement, .karate-attacks { display: flex; justify-content: center; gap: 7px; }
 .karate-controls button { min-width: 62px; min-height: 56px; padding: 8px 10px; border: 2px solid #6f6881; background: #33304c; color: #f6d47f; box-shadow: 3px 3px 0 #09091c; font-size: 11px; font-weight: 900; touch-action: none; user-select: none; }

@@ -48,7 +48,7 @@ Gnome Wars har tre områder: Main Street, Villa Road og Town Square. Med konstan
 - **Z:** Slå. **X:** Højt spark. **C:** Lavt spark. **V eller mellemrum:** Blokér.
 - **Escape:** Pause/genoptag. På mobil bruges touchknapperne.
 
-Vind ved at nå 3 point før Grinch-gnommen eller ved at føre, når 60-sekunders timeren løber ud. Uafgjort går til sudden death. Angreb skal ramme inden for rækkevidde og timing; blokering og velplacerede counters betyder noget. Efter kampen følger 30 sekunders Snowball Catch: fang gaver, undgå snebolde, og sæt bonuspoint på din samlede score. High score gemmes lokalt i browseren. Første version har én modstander og én arena; turneringsstigen og de øvrige bonusspil er udskudt.
+Vind ved at nå 3 point før Grinch-gnommen eller ved at føre, når 60-sekunders timeren løber ud. Uafgjort går til sudden death. Angreb skal ramme inden for rækkevidde og timing; blokering og velplacerede counters betyder noget. Efter et træf er begge kæmpere kortvarigt beskyttede mod nye træf. Kun efter en sejr følger 30 sekunders Snowball Catch: fang gaver, undgå snebolde, og sæt bonuspoint på din samlede score. High score gemmes lokalt i browseren. Første version har én modstander og én arena; turneringsstigen og de øvrige bonusspil er udskudt.
 
 ## Tilføj et spil
 

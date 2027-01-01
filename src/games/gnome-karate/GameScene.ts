@@ -53,6 +53,7 @@ interface FallingItem {
 }
 
 const PLAYER_STUN_SECONDS = 0.48;
+const HIT_PROTECTION_SECONDS = 1.1;
 const SEPARATION = 36;
 const BONUS_CATCHER_Y = 306;
 
@@ -153,13 +154,14 @@ export class GameScene extends Phaser.Scene {
     if (strike === 'miss') return;
 
     attacker.attackLanded = true;
+    if (defender.invulnerable > 0) return;
     if (strike === 'blocked') {
       this.callbacks.sound('block');
       return;
     }
 
     awardPoint(this.match, side, strike === 'counter' ? 2 : 1);
-    applyHitStun(defender, PLAYER_STUN_SECONDS);
+    applyHitStun(defender, PLAYER_STUN_SECONDS, HIT_PROTECTION_SECONDS);
     this.callbacks.sound('point');
     if (side === 'player') attacker.flash = 0.12;
   }
@@ -176,6 +178,10 @@ export class GameScene extends Phaser.Scene {
   private updateMatchResult(dt: number): void {
     this.phaseTimer -= dt;
     if (this.phaseTimer <= 0) {
+      if (this.match.outcome === 'opponent-won') {
+        this.finishGame();
+        return;
+      }
       this.bonus = createBonusState();
       this.bonusItems = [];
       this.bonusSpawnTimer = 0.35;
@@ -216,10 +222,10 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.bonusItems = this.bonusItems.filter((item) => item.y < ARENA_HEIGHT + 20);
-    if (this.bonus.outcome === 'complete') this.finishBonus();
+    if (this.bonus.outcome === 'complete') this.finishGame();
   }
 
-  private finishBonus(): void {
+  private finishGame(): void {
     if (this.phase === 'result') return;
     this.phase = 'result';
     const totalScore = this.match.playerScore * 1000 + this.bonus.score;
@@ -230,6 +236,10 @@ export class GameScene extends Phaser.Scene {
       totalScore,
       won: this.match.outcome === 'player-won',
     });
+  }
+
+  public skipBonus(): void {
+    if (this.phase === 'bonus') this.finishGame();
   }
 
   private status(): GameStatus {
@@ -258,6 +268,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawFighter(g: Phaser.GameObjects.Graphics, fighter: Fighter): void {
+    if (fighter.invulnerable > 0 && Math.floor(fighter.invulnerable * 10) % 2 === 0) return;
     const x = Math.round(fighter.x);
     const feet = FLOOR_Y - fighter.jumpHeight;
     const facing = fighter.facing;

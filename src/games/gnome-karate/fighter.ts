@@ -16,6 +16,7 @@ export interface Fighter {
   blocking: boolean;
   crouching: boolean;
   hitStun: number;
+  invulnerable: number;
   flash: number;
   animation: number;
 }
@@ -32,7 +33,7 @@ export function createFighter(side: FighterSide, x: number): Fighter {
     side, x, facing: side === 'player' ? 1 : -1,
     jumpHeight: 0, jumpVelocity: 0, jumpHeld: false,
     attack: null, attackElapsed: 0, attackLanded: false,
-    blocking: false, crouching: false, hitStun: 0, flash: 0, animation: 0,
+    blocking: false, crouching: false, hitStun: 0, invulnerable: 0, flash: 0, animation: 0,
   };
 }
 
@@ -47,6 +48,7 @@ export function attackPhase(fighter: Fighter): AttackPhase {
 export function updateFighter(fighter: Fighter, input: FighterInput, deltaSeconds: number, minX: number, maxX: number): void {
   fighter.animation += deltaSeconds;
   fighter.flash = Math.max(0, fighter.flash - deltaSeconds);
+  fighter.invulnerable = Math.max(0, fighter.invulnerable - deltaSeconds);
   const jumpPressed = input.jump && !fighter.jumpHeld;
   fighter.jumpHeld = input.jump;
 
@@ -92,8 +94,9 @@ export function updateFighter(fighter: Fighter, input: FighterInput, deltaSecond
   }
 }
 
-export function applyHitStun(fighter: Fighter, seconds: number): void {
+export function applyHitStun(fighter: Fighter, seconds: number, protectionSeconds: number): void {
   fighter.hitStun = Math.max(fighter.hitStun, seconds);
+  fighter.invulnerable = Math.max(fighter.invulnerable, protectionSeconds);
   fighter.attack = null;
   fighter.attackElapsed = 0;
   fighter.attackLanded = false;
