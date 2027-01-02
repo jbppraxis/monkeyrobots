@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { RunningGame } from '../../core/types';
+import { bonusName } from './bonus-schedule';
 import { GameScene, type Controls, type GameResult, type GamePhase } from './GameScene';
 
 type ControlName = keyof Pick<Controls, 'left' | 'right' | 'jump' | 'punch' | 'highKick' | 'lowKick' | 'block'>;
@@ -30,7 +31,7 @@ export function mount(container: HTMLElement): RunningGame {
           <div class="karate-movement"><button type="button" data-control="left" aria-label="Move left">◀</button><button type="button" data-control="right" aria-label="Move right">▶</button><button type="button" data-control="jump" aria-label="Jump">JUMP</button></div>
           <div class="karate-attacks"><button type="button" data-control="punch" aria-label="Punch">PUNCH</button><button type="button" data-control="highKick" aria-label="High kick">HIGH</button><button type="button" data-control="lowKick" aria-label="Low kick">LOW</button><button type="button" data-control="block" aria-label="Block">BLOCK</button></div>
         </div>
-        <div class="instructions"><p><b>CONTROLS</b> <span>← → / A D</span> MOVE <span>↑ / W</span> JUMP <span>Z</span> PUNCH <span>X</span> HIGH KICK <span>C</span> LOW KICK <span>V / SPACE</span> BLOCK <span>ESC</span> PAUSE <span>SHIFT + L</span> CHEAT / NEXT OPPONENT</p><p>Keep your distance, block incoming strikes, and counter during recovery. Hold a mobile button to use that move. Cheat skips bonus rounds and disables high score saving for the run.</p></div>
+        <div class="instructions"><p><b>CONTROLS</b> <span>← → / A D</span> MOVE <span>↑ / W</span> JUMP <span>Z</span> PUNCH <span>X</span> HIGH KICK <span>C</span> LOW KICK <span>V / SPACE</span> BLOCK <span>ESC</span> PAUSE <span>SHIFT + L</span> NEXT OPPONENT <span>SHIFT + B</span> NEXT BONUS</p><p>Keep your distance, block incoming strikes, and counter during recovery. Bonuses arrive after matches 2 and 4: in Brick Breaker, tap Space or PUNCH repeatedly for four seconds. Shift+L and Shift+B are test cheats and disable high score saving for the run.</p></div>
       </main>
     </div>`;
 
@@ -42,7 +43,7 @@ export function mount(container: HTMLElement): RunningGame {
 
   const controls: Controls = {
     left: false, right: false, jump: false, punch: false, highKick: false, lowKick: false, block: false,
-    started: false, paused: false, cheatNext: false,
+    started: false, paused: false, cheatNext: false, cheatBonus: false, brickActionPresses: 0,
   };
   const overlay = element<HTMLDivElement>('#overlay');
   const kicker = element<HTMLElement>('#overlay-kicker');
@@ -77,6 +78,7 @@ export function mount(container: HTMLElement): RunningGame {
   let hasStarted = false;
   let destroyed = false;
   let currentPhase: GamePhase = 'fight';
+  let currentBonusKind: 'snowball-catch' | 'brick-breaker' | null = null;
   let highScore = loadHighScore();
 
   function loadHighScore(): number {
@@ -122,6 +124,8 @@ export function mount(container: HTMLElement): RunningGame {
     keys.clear();
     pointers.clear();
     controls.cheatNext = false;
+    controls.cheatBonus = false;
+    controls.brickActionPresses = 0;
     syncControls();
   }
 
@@ -151,6 +155,7 @@ export function mount(container: HTMLElement): RunningGame {
     update(gameStatus) {
       if (currentPhase !== gameStatus.phase || matchNumber.textContent !== `${gameStatus.matchNumber}/5`) clearInput();
       currentPhase = gameStatus.phase;
+      currentBonusKind = gameStatus.bonusKind;
       matchNumber.textContent = `${gameStatus.matchNumber}/5`;
       opponentName.textContent = gameStatus.opponentName;
       totalScore.textContent = String(gameStatus.totalScore);
@@ -158,7 +163,9 @@ export function mount(container: HTMLElement): RunningGame {
       playerScore.textContent = String(gameStatus.playerScore);
       opponentScore.textContent = String(gameStatus.opponentScore);
       timer.textContent = gameStatus.suddenDeath ? 'SUDDEN' : String(Math.ceil(gameStatus.phase === 'bonus' ? gameStatus.bonusSecondsLeft : gameStatus.secondsLeft));
-      round.textContent = gameStatus.phase === 'bonus' ? 'BONUS' : gameStatus.phase === 'result' ? 'FINAL' : gameStatus.phase === 'between-matches' ? 'NEXT' : 'MATCH';
+      round.textContent = gameStatus.phase === 'bonus'
+        ? gameStatus.bonusKind === 'brick-breaker' ? 'BRICK' : 'SNOWBALL'
+        : gameStatus.phase === 'result' ? 'FINAL' : gameStatus.phase === 'between-matches' ? 'NEXT' : 'MATCH';
       bonusScore.textContent = String(gameStatus.bonusScore);
       highScoreLabel.textContent = String(highScore);
       skipBonusButton.hidden = gameStatus.phase !== 'bonus';
@@ -166,16 +173,26 @@ export function mount(container: HTMLElement): RunningGame {
       if (gameStatus.phase === 'match-result' && gameStatus.matchWinner) {
         roundResultTitle.textContent = gameStatus.matchWinner === 'player' ? 'YOU WIN THE ROUND!' : `${gameStatus.opponentName} WINS THE ROUND!`;
         roundResultScore.textContent = `YOU ${gameStatus.playerScore} — ${gameStatus.opponentScore} ${gameStatus.opponentName}`;
-        roundResultNext.textContent = gameStatus.matchWinner === 'player' ? 'SNOWBALL CATCH NEXT' : 'MATCH OVER';
+        roundResultNext.textContent = gameStatus.matchWinner === 'player'
+          ? gameStatus.nextBonusKind
+            ? `${bonusName(gameStatus.nextBonusKind)} NEXT`
+            : gameStatus.matchNumber === 5 ? 'FINAL CEREMONY NEXT' : 'NEXT MATCH'
+          : 'MATCH OVER';
       }
       if (gameStatus.phase === 'fight') {
         status.textContent = gameStatus.suddenDeath ? 'SUDDEN DEATH — first clean hit wins!' : 'Block, evade, and strike during your opponent’s recovery.';
       } else if (gameStatus.phase === 'match-result') {
         status.textContent = gameStatus.matchWinner === 'player'
-          ? `ROUND WON ${gameStatus.playerScore}–${gameStatus.opponentScore}. Snowball Catch starts shortly.`
+          ? `ROUND WON ${gameStatus.playerScore}–${gameStatus.opponentScore}. ${gameStatus.nextBonusKind ? `${bonusName(gameStatus.nextBonusKind)} starts shortly.` : gameStatus.matchNumber === 5 ? 'The championship ceremony starts shortly.' : 'Next match starts shortly.'}`
           : `ROUND LOST ${gameStatus.playerScore}–${gameStatus.opponentScore}. Match over.`;
       } else if (gameStatus.phase === 'bonus') {
-        status.textContent = `ROUND ${gameStatus.matchWinner === 'player' ? 'WON' : 'LOST'} ${gameStatus.playerScore}–${gameStatus.opponentScore}. Catch gifts; dodge snowballs!`;
+        if (gameStatus.bonusKind === 'brick-breaker') {
+          status.textContent = gameStatus.brickPhase === 'charging'
+            ? `BRICK BREAKER — press Space/PUNCH fast! Power ${gameStatus.brickPresses}/16 · bonus ${gameStatus.bonusScore}.`
+            : `BRICK BREAKER — ${gameStatus.bricksBroken} stones broken! Bonus ${gameStatus.bonusScore}.`;
+        } else {
+          status.textContent = `ROUND WON ${gameStatus.playerScore}–${gameStatus.opponentScore}. Catch gifts; dodge snowballs!`;
+        }
       } else if (gameStatus.phase === 'between-matches') {
         kicker.textContent = `MATCH ${gameStatus.matchNumber}/5 COMPLETE`;
         title.textContent = 'YOU WIN THE ROUND!';
@@ -292,6 +309,19 @@ export function mount(container: HTMLElement): RunningGame {
       }
       return;
     }
+    if (event.code === 'KeyB' && event.shiftKey) {
+      if (playing && !controls.paused && currentPhase !== 'result' && !event.repeat) {
+        event.preventDefault();
+        controls.cheatBonus = true;
+      }
+      return;
+    }
+    if (playing && !controls.paused && currentPhase === 'bonus' && currentBonusKind === 'brick-breaker'
+      && (event.code === 'Space' || event.code === 'KeyZ')) {
+      event.preventDefault();
+      if (!event.repeat) controls.brickActionPresses += 1;
+      return;
+    }
     if (event.target instanceof HTMLElement && event.target.closest('button, a')) return;
     if (playing && keyControls[event.code]) {
       event.preventDefault();
@@ -318,6 +348,10 @@ export function mount(container: HTMLElement): RunningGame {
       event.preventDefault();
       if (!playing || controls.paused) return;
       unlockAudio();
+      if (currentPhase === 'bonus' && currentBonusKind === 'brick-breaker') {
+        if (control === 'punch') controls.brickActionPresses += 1;
+        return;
+      }
       button.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, control);
       syncControls();

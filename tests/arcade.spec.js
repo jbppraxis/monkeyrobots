@@ -94,10 +94,9 @@ test('Gnome Karate launches the match and follows the correct result path', asyn
   await page.keyboard.up('KeyZ');
   const winner = await page.locator('#round-result-title').textContent();
   if (winner === 'YOU WIN THE ROUND!') {
-    await expect(page.locator('#round-result-next')).toHaveText('SNOWBALL CATCH NEXT');
-    await expect(page.locator('#round')).toHaveText('BONUS', { timeout: 10_000 });
-    await expect(page.locator('#game-status')).toHaveText(/ROUND WON \d+–\d+\. Catch gifts; dodge snowballs!/);
-    await expect(page.locator('#round')).toHaveText('NEXT', { timeout: 35_000 });
+    await expect(page.locator('#round-result-next')).toHaveText('NEXT MATCH');
+    await expect(page.locator('#round')).toHaveText('NEXT', { timeout: 10_000 });
+    await expect(page.locator('#game-status')).toHaveText('Match won. Next opponent: SNOWMAN.');
   } else {
     await expect(page.locator('#round-result-next')).toHaveText('MATCH OVER');
     await expect(page.locator('#round')).toHaveText('FINAL', { timeout: 10_000 });
@@ -108,7 +107,7 @@ test('Gnome Karate launches the match and follows the correct result path', asyn
   expect(errors).toEqual([]);
 });
 
-test('winning Gnome Karate unlocks Snowball Catch', async ({ page }) => {
+test('winning two Gnome Karate matches unlocks Snowball Catch', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.99; });
   await page.goto('./#play/gnome-karate');
   await page.getByRole('button', { name: 'START MATCH' }).click();
@@ -117,20 +116,30 @@ test('winning Gnome Karate unlocks Snowball Catch', async ({ page }) => {
   await expect(page.locator('#round-result-title')).toHaveText('YOU WIN THE ROUND!', { timeout: 25_000 });
   await page.keyboard.up('ArrowRight');
   await page.keyboard.up('KeyZ');
+  await expect(page.locator('#round-result-next')).toHaveText('NEXT MATCH');
+  await expect(page.locator('#round')).toHaveText('NEXT', { timeout: 10_000 });
+  await page.getByRole('button', { name: 'NEXT MATCH' }).click();
+  await expect(page.locator('#opponent-name')).toHaveText('SNOWMAN');
+  await expect(page.locator('#round-result')).toBeHidden();
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('KeyZ');
+  await expect(page.locator('#round-result')).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('#round-result-title')).toHaveText('YOU WIN THE ROUND!', { timeout: 25_000 });
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('KeyZ');
   await expect(page.locator('#round-result-next')).toHaveText('SNOWBALL CATCH NEXT');
-  await expect(page.locator('#round')).toHaveText('BONUS', { timeout: 10_000 });
+  await expect(page.locator('#round')).toHaveText('SNOWBALL', { timeout: 10_000 });
   await page.keyboard.press('Shift+L');
-  await expect(page.locator('#round')).toHaveText('BONUS');
+  await expect(page.locator('#round')).toHaveText('SNOWBALL');
   await expect(page.locator('#cheat-label')).toBeHidden();
   await expect(page.getByRole('button', { name: 'SKIP BONUS ROUND' })).toBeVisible();
   await page.getByRole('button', { name: 'SKIP BONUS ROUND' }).click();
-  await expect(page.locator('#overlay')).toBeVisible();
+  await expect(page.locator('#round')).toHaveText('NEXT');
   await expect(page.locator('#overlay-title')).toHaveText('YOU WIN THE ROUND!');
-  await expect(page.locator('#total-score')).toHaveText(/^[3-9]\d{3}$/);
-  await expect(page.locator('#overlay-message')).toContainText('Next: SNOWMAN');
+  await expect(page.locator('#overlay-message')).toContainText('Next: VIKING');
   await page.getByRole('button', { name: 'NEXT MATCH' }).click();
-  await expect(page.locator('#opponent-name')).toHaveText('SNOWMAN');
-  await expect(page.locator('#match-number')).toHaveText('2/5');
+  await expect(page.locator('#opponent-name')).toHaveText('VIKING');
+  await expect(page.locator('#match-number')).toHaveText('3/5');
   await expect(page.locator('#player-score')).toHaveText('0');
   await expect(page.locator('#round')).toHaveText('MATCH');
   await expect(page.locator('#overlay')).toBeHidden();
@@ -206,6 +215,23 @@ test('Gnome Karate cheat advances five opponents, guards states and never saves 
   expect(errors).toEqual([]);
 });
 
+test('Gnome Karate Shift+B jumps directly between bonus rounds for testing', async ({ page }) => {
+  await page.goto('./#play/gnome-karate');
+  await page.getByRole('button', { name: 'START MATCH' }).click();
+  await page.keyboard.press('Shift+B');
+  await expect(page.locator('#round')).toHaveText('SNOWBALL');
+  await expect(page.locator('#match-number')).toHaveText('2/5');
+  await expect(page.locator('#cheat-label')).toBeVisible();
+  await page.keyboard.press('Shift+B');
+  await expect(page.locator('#round')).toHaveText('BRICK');
+  await expect(page.locator('#match-number')).toHaveText('4/5');
+  await page.keyboard.press('Shift+B');
+  await expect(page.locator('#round')).toHaveText('FINAL');
+  await expect(page.locator('#overlay-title')).toHaveText('CHAMPIONSHIP WON!');
+  await expect(page.locator('#total-score')).toHaveText('0');
+  await expect(page.locator('#overlay-message')).toContainText('CHEAT — high score not saved.');
+});
+
 test('Gnome Karate completes five normal victories with bonuses and saves the cumulative high score', async ({ page }) => {
   test.setTimeout(90_000);
   const errors = [];
@@ -234,17 +260,28 @@ test('Gnome Karate completes five normal victories with bonuses and saves the cu
     await page.keyboard.up('KeyZ');
     await page.keyboard.up('ArrowRight');
     accumulatedScore += Number(await page.locator('#player-score').textContent()) * 1000;
-    await expect(page.locator('#round')).toHaveText('BONUS', { timeout: 5000 });
-    await page.getByRole('button', { name: 'SKIP BONUS ROUND' }).click();
-    accumulatedScore += Number(await page.locator('#bonus-score').textContent());
+    if (index === 1) {
+      await expect(page.locator('#round')).toHaveText('SNOWBALL', { timeout: 5000 });
+      await page.getByRole('button', { name: 'SKIP BONUS ROUND' }).click();
+    } else if (index === 3) {
+      await expect(page.locator('#round')).toHaveText('BRICK', { timeout: 5000 });
+      for (let press = 0; press < 16; press++) await page.getByRole('button', { name: 'Punch' }).click();
+      await expect(page.locator('#bonus-score')).toHaveText('800', { timeout: 6500 });
+      await expect(page.locator('#round')).toHaveText('NEXT', { timeout: 6500 });
+      accumulatedScore += 800;
+    } else if (index < 4) {
+      await expect(page.locator('#round')).toHaveText('NEXT', { timeout: 5000 });
+    } else {
+      await expect(page.locator('#round')).toHaveText('FINAL', { timeout: 5000 });
+    }
     await expect(page.locator('#total-score')).toHaveText(String(accumulatedScore));
     await expect(page.locator('#cheat-label')).toBeHidden();
-    await assertPanelFits();
     if (index < 4) {
       await expect(page.locator('#round')).toHaveText('NEXT');
       await page.keyboard.press('Shift+L');
       await expect(page.locator('#match-number')).toHaveText(`${index + 1}/5`);
       await expect(page.locator('#cheat-label')).toBeHidden();
+      await assertPanelFits();
       await page.getByRole('button', { name: 'NEXT MATCH' }).click();
     }
   }

@@ -1,6 +1,14 @@
 import Phaser from 'phaser';
 import { createOpponentAI, updateOpponentAI } from './ai';
 import { advanceBonus, catchGift, createBonusState, hitBySnowball, type BonusState } from './bonus';
+import { bonusAfterMatch, type BonusKind } from './bonus-schedule';
+import {
+  advanceBrickBreaker,
+  brickPower,
+  createBrickBreakerState,
+  pressBrickBreaker,
+  type BrickBreakerState,
+} from './brick-breaker';
 import { advanceMatchTimer, awardPoint, newMatch, resolveStrike, type MatchState, type MatchSide } from './combat';
 import { ARENA_HEIGHT, ARENA_WIDTH, FIGHTER_MAX_X, FIGHTER_MIN_X, FLOOR_Y, drawDojo, drawReferee } from './arena';
 import { applyHitStun, attackPhase, createFighter, faceEachOther, updateFighter, type Fighter, type FighterInput } from './fighter';
@@ -18,6 +26,8 @@ export interface Controls {
   started: boolean;
   paused: boolean;
   cheatNext: boolean;
+  cheatBonus: boolean;
+  brickActionPresses: number;
 }
 
 export type GamePhase = 'fight' | 'match-result' | 'bonus' | 'between-matches' | 'result';
@@ -36,6 +46,12 @@ export interface GameStatus {
   suddenDeath: boolean;
   bonusScore: number;
   bonusSecondsLeft: number;
+  bonusKind: BonusKind | null;
+  nextBonusKind: BonusKind | null;
+  brickPower: number;
+  brickPresses: number;
+  bricksBroken: number;
+  brickPhase: BrickBreakerState['phase'] | null;
 }
 
 export interface GameResult {
@@ -84,6 +100,8 @@ export class GameScene extends Phaser.Scene {
   private bonusItems: FallingItem[] = [];
   private bonusSpawnTimer = 0.45;
   private bonusHitFlash = 0;
+  private activeBonusKind: BonusKind | null = null;
+  private brickBreaker: BrickBreakerState = createBrickBreakerState();
   private podiumRunners: readonly [OpponentProfile, OpponentProfile] | null = null;
 
   constructor(controls: Controls, callbacks: GameCallbacks) {
@@ -115,6 +133,12 @@ export class GameScene extends Phaser.Scene {
         this.callbacks.update(this.status());
         return;
       }
+    }
+    if (this.controls.cheatBonus) {
+      this.controls.cheatBonus = false;
+      this.advanceToNextBonus();
+      this.callbacks.update(this.status());
+      return;
     }
     if (this.phase === 'between-matches') return;
     const dt = Math.min(delta, 50) / 1000;
@@ -203,14 +227,35 @@ export class GameScene extends Phaser.Scene {
         this.finishGame();
         return;
       }
-      this.bonus = createBonusState();
-      this.bonusItems = [];
-      this.bonusSpawnTimer = 0.35;
-      this.phase = 'bonus';
+      const nextBonus = bonusAfterMatch(this.tournament.matchIndex);
+      if (nextBonus) this.beginBonus(nextBonus);
+      else this.completeWonMatch(0);
     }
   }
 
   private updateBonus(dt: number): void {
+    if (this.activeBonusKind === 'brick-breaker') {
+      this.updateBrickBreaker(dt);
+      return;
+    }
+    this.updateSnowballCatch(dt);
+  }
+
+  private beginBonus(kind: BonusKind): void {
+    this.activeBonusKind = kind;
+    this.phase = 'bonus';
+    this.clearControls();
+    this.callbacks.sound(kind === 'snowball-catch' ? 'catch' : 'attack');
+    if (kind === 'snowball-catch') {
+      this.bonus = createBonusState();
+      this.bonusItems = [];
+      this.bonusSpawnTimer = 0.35;
+    } else {
+      this.brickBreaker = createBrickBreakerState();
+    }
+  }
+
+  private updateSnowballCatch(dt: number): void {
     advanceBonus(this.bonus, dt);
     this.bonusHitFlash = Math.max(0, this.bonusHitFlash - dt);
     const movement = Number(this.controls.right) - Number(this.controls.left);
@@ -246,13 +291,61 @@ export class GameScene extends Phaser.Scene {
     if (this.bonus.outcome === 'complete') this.completeBonus();
   }
 
+  private updateBrickBreaker(dt: number): void {
+    while (this.controls.brickActionPresses > 0) {
+      this.controls.brickActionPresses -= 1;
+      if (this.brickBreaker.phase !== 'charging') continue;
+      pressBrickBreaker(this.brickBreaker);
+      this.callbacks.sound('point');
+    }
+    const previousPhase = this.brickBreaker.phase;
+    advanceBrickBreaker(this.brickBreaker, dt);
+    if (previousPhase === 'charging' && this.brickBreaker.phase === 'strike') this.callbacks.sound('attack');
+    if (this.brickBreaker.phase === 'complete') this.completeBonus();
+  }
+
   private completeBonus(): void {
     if (this.phase !== 'bonus') return;
-    recordMatch(this.tournament, this.match.playerScore, this.match.opponentScore, this.bonus.score, true);
+    this.completeWonMatch(this.currentBonusScore());
+  }
+
+  private completeWonMatch(bonusScore: number): void {
+    recordMatch(this.tournament, this.match.playerScore, this.match.opponentScore, bonusScore, true);
     this.clearControls();
     if (this.tournament.outcome === 'won') this.finishGame();
     else this.phase = 'between-matches';
     this.callbacks.update(this.status());
+  }
+
+  private advanceToNextBonus(): void {
+    if (this.phase === 'match-result' && this.match.outcome !== 'player-won') return;
+    this.tournament.cheated = true;
+
+    if (this.phase === 'bonus') {
+      recordMatch(this.tournament, this.match.playerScore, this.match.opponentScore, this.currentBonusScore(), true);
+    } else if (this.phase === 'fight' || this.phase === 'match-result') {
+      this.match.outcome = 'player-won';
+      recordMatch(this.tournament, this.match.playerScore, this.match.opponentScore, 0, true);
+      const currentBonus = bonusAfterMatch(this.tournament.matchIndex);
+      if (currentBonus) {
+        this.beginBonus(currentBonus);
+        return;
+      }
+    }
+
+    while (this.tournament.outcome === 'playing') {
+      if (!advanceTournament(this.tournament)) break;
+      this.resetMatch();
+      this.match.outcome = 'player-won';
+      recordMatch(this.tournament, 0, 0, 0, true);
+      const nextBonus = bonusAfterMatch(this.tournament.matchIndex);
+      if (nextBonus) {
+        this.beginBonus(nextBonus);
+        return;
+      }
+    }
+
+    if (this.tournament.outcome === 'won') this.finishGame();
   }
 
   public nextMatch(): void {
@@ -272,6 +365,7 @@ export class GameScene extends Phaser.Scene {
     this.controls.lowKick = false;
     this.controls.block = false;
     this.controls.cheatNext = false;
+    this.controls.brickActionPresses = 0;
   }
 
   private resetMatch(): void {
@@ -286,6 +380,8 @@ export class GameScene extends Phaser.Scene {
     this.bonusItems = [];
     this.bonusHitFlash = 0;
     this.bonusSpawnTimer = 0.45;
+    this.activeBonusKind = null;
+    this.brickBreaker = createBrickBreakerState();
     this.clearControls();
   }
 
@@ -305,7 +401,7 @@ export class GameScene extends Phaser.Scene {
     this.callbacks.finish({
       playerScore: this.match.playerScore,
       opponentScore: this.match.opponentScore,
-      bonusScore: this.bonus.score,
+      bonusScore: this.currentBonusScore(),
       totalScore,
       won,
       cheated: this.tournament.cheated,
@@ -328,6 +424,10 @@ export class GameScene extends Phaser.Scene {
     if (this.phase === 'bonus' && !this.controls.paused) this.completeBonus();
   }
 
+  private currentBonusScore(): number {
+    return this.activeBonusKind === 'brick-breaker' ? this.brickBreaker.score : this.bonus.score;
+  }
+
   private status(): GameStatus {
     return {
       phase: this.phase,
@@ -341,8 +441,14 @@ export class GameScene extends Phaser.Scene {
       opponentScore: this.match.opponentScore,
       secondsLeft: this.match.secondsLeft,
       suddenDeath: this.match.suddenDeath,
-      bonusScore: this.bonus.score,
-      bonusSecondsLeft: this.bonus.secondsLeft,
+      bonusScore: this.currentBonusScore(),
+      bonusSecondsLeft: this.activeBonusKind === 'brick-breaker' ? this.brickBreaker.secondsLeft : this.bonus.secondsLeft,
+      bonusKind: this.activeBonusKind,
+      nextBonusKind: bonusAfterMatch(this.tournament.matchIndex),
+      brickPower: brickPower(this.brickBreaker),
+      brickPresses: this.brickBreaker.presses,
+      bricksBroken: this.brickBreaker.bricksBroken,
+      brickPhase: this.activeBonusKind === 'brick-breaker' ? this.brickBreaker.phase : null,
     };
   }
 
@@ -351,7 +457,8 @@ export class GameScene extends Phaser.Scene {
     drawDojo(g, this.elapsed);
     drawReferee(g);
     if (this.phase === 'bonus') {
-      this.drawBonus(g);
+      if (this.activeBonusKind === 'brick-breaker') this.drawBrickBreaker(g);
+      else this.drawSnowballCatch(g);
       return;
     }
     if (this.phase === 'result' && this.tournament.outcome === 'won' && this.podiumRunners) {
@@ -495,7 +602,7 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0x34304b).fillRect(292, 175, 56, 12);
   }
 
-  private drawBonus(g: Phaser.GameObjects.Graphics): void {
+  private drawSnowballCatch(g: Phaser.GameObjects.Graphics): void {
     g.fillStyle(0x17233f).fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
     g.fillStyle(0x243b59).fillRect(0, 0, ARENA_WIDTH, 248);
     g.fillStyle(0xf1eddf);
@@ -515,6 +622,96 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0xf5eee0).fillRect(this.bonusX - 16, BONUS_CATCHER_Y - 34, 32, 18);
     g.fillStyle(0xb83c51).fillRect(this.bonusX - 18, BONUS_CATCHER_Y - 43, 35, 10).fillRect(this.bonusX - 8, BONUS_CATCHER_Y - 53, 24, 12);
     g.fillStyle(0x34304b).fillRect(this.bonusX - 4, BONUS_CATCHER_Y - 29, 4, 4);
+  }
+
+  private drawBrickBreaker(g: Phaser.GameObjects.Graphics): void {
+    g.fillStyle(0x17172d, 0.72).fillRect(0, 0, ARENA_WIDTH, 106);
+    g.fillStyle(0x302a4b).fillRect(176, 48, 288, 42);
+    g.fillStyle(0xf3cb73).fillRect(176, 48, 288, 4).fillRect(176, 86, 288, 4);
+    g.fillStyle(0x51495f).fillRect(194, 63, 252, 12);
+    const powerWidth = Math.round(252 * brickPower(this.brickBreaker));
+    if (powerWidth > 0) {
+      const color = powerWidth > 215 ? 0xe4c56f : powerWidth > 120 ? 0x79c6ae : 0xe46c73;
+      g.fillStyle(color).fillRect(194, 63, powerWidth, 12);
+    }
+    g.fillStyle(0xf4e7c7).fillRect(255, 46, 130, 3);
+    for (let marker = 0; marker <= 4; marker += 1) {
+      g.fillStyle(marker % 2 === 0 ? 0xf4e7c7 : 0x9ba9b0).fillRect(194 + marker * 63, 78, 3, 8);
+    }
+
+    this.drawBrickBreakerGnome(g);
+    const isStriking = this.brickBreaker.phase !== 'charging';
+    const strikeProgress = Math.min(1, this.brickBreaker.strikeElapsed / 0.42);
+    const visibleBroken = isStriking && strikeProgress >= 0.72 ? this.brickBreaker.bricksBroken : 0;
+    const brickWidth = 58;
+    const brickHeight = 17;
+    const stackX = 409;
+    const stackBottom = 281;
+    for (let row = 0; row < 4; row += 1) {
+      for (let column = 0; column < 2; column += 1) {
+        const brickIndex = row * 2 + column;
+        if (brickIndex >= 8 - visibleBroken) continue;
+        const x = stackX + column * brickWidth + (row % 2 === 1 ? 8 : 0);
+        const y = stackBottom - (row + 1) * brickHeight;
+        g.fillStyle(row % 2 === 0 ? 0x9f6557 : 0xb77763).fillRect(x, y, brickWidth - 3, brickHeight - 3);
+        g.fillStyle(0xd59a79).fillRect(x, y, brickWidth - 3, 3);
+        g.fillStyle(0x644454).fillRect(x + brickWidth - 8, y + 5, 3, brickHeight - 8);
+      }
+    }
+
+    if (visibleBroken > 0) {
+      const spread = Math.min(24, this.brickBreaker.strikeElapsed * 30);
+      for (let particle = 0; particle < 16; particle += 1) {
+        const direction = particle % 2 === 0 ? -1 : 1;
+        const x = stackX + 60 + direction * ((particle % 5) * 6 + spread);
+        const y = 220 + Math.floor(particle / 2) * 4 + Math.floor(spread * ((particle % 3) - 1) * 0.35);
+        g.fillStyle(particle % 3 === 0 ? 0xf0cd73 : 0xb77763).fillRect(x, y, 5, 4);
+      }
+    }
+  }
+
+  private drawBrickBreakerGnome(g: Phaser.GameObjects.Graphics): void {
+    const x = 335;
+    const feet = FLOOR_Y;
+    const striking = this.brickBreaker.phase !== 'charging';
+    const strikeProgress = Math.min(1, this.brickBreaker.strikeElapsed / 0.42);
+    const handY = Math.round(157 + strikeProgress * 40);
+    const handX = 430;
+    const bodyColor = 0xc94758;
+
+    g.fillStyle(0x25243b).fillRect(x - 15, feet - 20, 13, 19).fillRect(x + 2, feet - 20, 13, 19);
+    g.fillStyle(0x8d3c4e).fillRect(x - 16, feet - 4, 14, 5).fillRect(x + 2, feet - 4, 14, 5);
+    g.fillStyle(bodyColor).fillRect(x - 23, feet - 61, 46, 41);
+    g.fillStyle(0xf06e6a).fillRect(x - 25, feet - 59, 50, 7);
+    g.fillStyle(0xf0cd73).fillRect(x - 25, feet - 28, 50, 7);
+    g.fillStyle(0x332d43).fillRect(x - 25, feet - 21, 50, 5);
+    g.fillStyle(0xf4cdb0).fillRect(x - 15, feet - 89, 30, 29);
+    g.fillStyle(0x25243b).fillRect(x - 10, feet - 80, 5, 4).fillRect(x + 5, feet - 80, 5, 4);
+    g.fillStyle(0x25243b).fillRect(x - 4, feet - 71, 8, 3);
+    g.fillStyle(0xf5eee0).fillRect(x - 18, feet - 69, 36, 10).fillRect(x - 14, feet - 59, 28, 5);
+    g.fillStyle(0xb83c51).fillRect(x - 20, feet - 98, 40, 12).fillRect(x - 11, feet - 109, 29, 14).fillRect(x + 10, feet - 117, 13, 9);
+    g.fillStyle(0xf4dfb8).fillRect(x - 20, feet - 89, 40, 4);
+
+    if (striking) {
+      g.fillStyle(0x80614d)
+        .fillRect(x + 22, feet - 56, handX - x - 14, 12)
+        .fillRect(handX + 4, 174, 11, Math.max(12, handY - 162));
+      g.fillStyle(0xf0c6a9).fillRect(handX, handY, 20, 16);
+      g.fillStyle(0xf3cb73).fillRect(handX - 4, handY - 4, 28, 5);
+      if (strikeProgress >= 1) {
+        g.fillStyle(0xf8edcc).fillRect(handX - 8, handY + 17, 8, 5).fillRect(handX + 24, handY + 17, 8, 5);
+      }
+    } else {
+      const bob = Math.floor(this.elapsed * 9) % 2 * 3;
+      g.fillStyle(0x80614d)
+        .fillRect(x + 18, feet - 56 + bob, 48, 12)
+        .fillRect(handX + 4, feet - 72 + bob, 12, 41)
+        .fillRect(handX + 4, 166 + bob, 11, 39);
+      g.fillStyle(0xf0c6a9).fillRect(handX, 151 + bob, 22, 17);
+      g.fillStyle(0xf3cb73).fillRect(handX - 3, 147 + bob, 28, 5);
+      g.fillStyle(0x80614d).fillRect(x - 30, feet - 51, 13, 9);
+      g.fillStyle(0xf0c6a9).fillRect(x - 38, feet - 52, 10, 10);
+    }
   }
 
   private drawBonusItem(g: Phaser.GameObjects.Graphics, item: FallingItem): void {

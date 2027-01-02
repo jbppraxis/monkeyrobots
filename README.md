@@ -48,10 +48,13 @@ Gnome Wars har tre områder: Main Street, Villa Road og Town Square. Med konstan
 - **Z:** Slå. **X:** Højt spark. **C:** Lavt spark. **V eller mellemrum:** Blokér.
 - **Escape:** Pause/genoptag. På mobil bruges touchknapperne.
 - **Shift + L:** Vind den aktive kamp og gå direkte til næste modstander uden bonusrunde. Virker ikke i pause, menuer eller bonusrunder; tast gentagelse ignoreres. Cheat giver ingen ekstra point og deaktiverer highscore for hele gennemspilningen.
+- **Shift + B:** Testgenvej direkte til næste bonusrunde: først Snowball Catch, derefter Brick Breaker. Bruges den under Brick Breaker, gås der til finalen. Virker ikke på menu, i pause eller efter spillet; hele gennemspillet markeres som cheat uden highscore.
 
 Turneringen har fem modstandere i samme jule-dojo: **Grinch → Snowman → Viking → Grandma → Evil Santa**. De har forskellige udseender, bevægelseshastigheder og kampstile med stigende sværhedsgrad. Vind ved at nå 3 point eller ved at føre, når 60-sekunders timeren løber ud. Uafgjort går til sudden death. Angreb skal ramme inden for rækkevidde og timing; blokering og velplacerede counters betyder noget. Efter et træf er den ramte kæmper beskyttet mod nye træf i 1,1 sekund.
 
-Kun efter en normal sejr følger 30 sekunders Snowball Catch, også efter finalen: fang gaver og undgå snebolde. **SKIP BONUS ROUND** afslutter bonussen og beholder optjente bonuspoint. Efter kamp 1–4 vises resultatet og næste modstander; tryk **NEXT MATCH** for at fortsætte. Et nederlag afslutter turneringen. Samlet score er spillerens kamppoint × 1000 plus bonuspoint fra alle spillede kampe, også kamppoint fra et nederlag. Highscore gemmes lokalt ved turneringens afslutning, medmindre cheat har været brugt. **PLAY AGAIN** starter fra kamp 1 og nulstiller cheat.
+Efter kamp 1 går du direkte videre til kamp 2. En normal sejr i kamp 2 giver 30 sekunders **Snowball Catch**: fang gaver og undgå snebolde. Kamp 3 går direkte videre til kamp 4, hvor en sejr giver **Brick Breaker**: tryk hurtigt på Space eller PUNCH i fire sekunder. Et speedometer viser kraften; 16 gyldige tryk knuser alle 8 sten og giver 800 bonuspoint. Holdte taster tæller kun én gang. Finalen mod Evil Santa går derefter direkte til mesterskabs- og præmieskærmen.
+
+**SKIP BONUS ROUND** afslutter begge bonusspil og beholder kun allerede optjente bonuspoint. Efter en afsluttet bonus eller et direkte kamplevel vises resultatet og næste modstander; tryk **NEXT MATCH** for at fortsætte. Et nederlag afslutter turneringen. Samlet score er spillerens kamppoint × 1000 plus bonuspoint, inklusive kamppoint fra et nederlag. Highscore gemmes lokalt ved turneringens afslutning, medmindre cheat har været brugt. **PLAY AGAIN** starter fra kamp 1 og nulstiller cheat.
 
 ## Tilføj et spil
 

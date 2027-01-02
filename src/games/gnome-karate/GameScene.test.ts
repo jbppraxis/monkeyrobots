@@ -10,7 +10,7 @@ import { createFighter, updateFighter } from './fighter';
 function createScene() {
   const controls: Controls = {
     left: false, right: false, jump: false, punch: false, highKick: false, lowKick: false, block: false,
-    started: true, paused: false, cheatNext: false,
+    started: true, paused: false, cheatNext: false, cheatBonus: false, brickActionPresses: 0,
   };
   const callbacks = { update: vi.fn(), finish: vi.fn(), sound: vi.fn() };
   const scene = new GameScene(controls, callbacks);
@@ -66,6 +66,32 @@ describe('Gnome Karate match progression and hit protection', () => {
     }
     expect(callbacks.finish).toHaveBeenCalledOnce();
     expect(callbacks.finish).toHaveBeenCalledWith(expect.objectContaining({ won: true, cheated: true, totalScore: 1000 }));
+  });
+
+  it('jumps to each next bonus with Shift+B and finishes a cheated tournament', () => {
+    const { scene, controls, callbacks } = createScene();
+    controls.cheatBonus = true;
+    scene.update(0, 16);
+    expect(scene['phase']).toBe('bonus');
+    expect(scene['activeBonusKind']).toBe('snowball-catch');
+    expect(scene['tournament'].matchIndex).toBe(1);
+    expect(scene['tournament'].cheated).toBe(true);
+
+    controls.cheatBonus = true;
+    scene.update(0, 16);
+    expect(scene['phase']).toBe('bonus');
+    expect(scene['activeBonusKind']).toBe('brick-breaker');
+    expect(scene['tournament'].matchIndex).toBe(3);
+    expect(scene['tournament'].results).toHaveLength(4);
+
+    controls.cheatBonus = true;
+    scene.update(0, 16);
+    expect(scene['phase']).toBe('result');
+    expect(callbacks.finish).toHaveBeenCalledWith(expect.objectContaining({
+      won: true,
+      cheated: true,
+      totalScore: 0,
+    }));
     const podium = callbacks.finish.mock.calls[0]?.[0].podium;
     expect(podium).not.toBeNull();
     expect(podium?.second).not.toBe(podium?.third);
@@ -130,14 +156,36 @@ describe('Gnome Karate match progression and hit protection', () => {
     expect(scene['podiumRunners']).toBeNull();
   });
 
-  it('starts the bonus only after a win and ends immediately after a loss', () => {
-    const won = createScene();
-    won.scene['match'].outcome = 'player-won';
-    won.scene['phase'] = 'match-result';
-    won.scene['phaseTimer'] = 0.1;
-    won.scene['updateMatchResult'](0.1);
-    expect(won.scene['phase']).toBe('bonus');
-    expect(won.callbacks.finish).not.toHaveBeenCalled();
+  it('starts scheduled bonuses only after wins and direct advances between other wins', () => {
+    const directWin = createScene();
+    directWin.scene['match'].outcome = 'player-won';
+    directWin.scene['match'].playerScore = 3;
+    directWin.scene['phase'] = 'match-result';
+    directWin.scene['phaseTimer'] = 0.1;
+    directWin.scene['updateMatchResult'](0.1);
+    expect(directWin.scene['phase']).toBe('between-matches');
+    expect(directWin.scene['activeBonusKind']).toBeNull();
+    expect(directWin.callbacks.finish).not.toHaveBeenCalled();
+
+    const snowballWin = createScene();
+    snowballWin.scene['tournament'].matchIndex = 1;
+    snowballWin.scene['tournament'].results.push({ playerScore: 3, opponentScore: 0, bonusScore: 0, won: true });
+    snowballWin.scene['match'].outcome = 'player-won';
+    snowballWin.scene['phase'] = 'match-result';
+    snowballWin.scene['phaseTimer'] = 0.1;
+    snowballWin.scene['updateMatchResult'](0.1);
+    expect(snowballWin.scene['phase']).toBe('bonus');
+    expect(snowballWin.scene['activeBonusKind']).toBe('snowball-catch');
+
+    const brickWin = createScene();
+    brickWin.scene['tournament'].matchIndex = 3;
+    brickWin.scene['tournament'].results = Array.from({ length: 3 }, () => ({ playerScore: 3, opponentScore: 0, bonusScore: 0, won: true }));
+    brickWin.scene['match'].outcome = 'player-won';
+    brickWin.scene['phase'] = 'match-result';
+    brickWin.scene['phaseTimer'] = 0.1;
+    brickWin.scene['updateMatchResult'](0.1);
+    expect(brickWin.scene['phase']).toBe('bonus');
+    expect(brickWin.scene['activeBonusKind']).toBe('brick-breaker');
 
     const lost = createScene();
     lost.scene['match'].outcome = 'opponent-won';
@@ -150,6 +198,37 @@ describe('Gnome Karate match progression and hit protection', () => {
     expect(lost.callbacks.finish).toHaveBeenCalledWith(expect.objectContaining({
       won: false, playerScore: 1, bonusScore: 0, totalScore: 1000,
     }));
+  });
+
+  it('counts Brick Breaker press edges and awards the strike once', () => {
+    const { scene, controls } = createScene();
+    scene['phase'] = 'bonus';
+    scene['activeBonusKind'] = 'brick-breaker';
+    controls.brickActionPresses = 1;
+    scene.update(0, 16);
+    scene.update(0, 16);
+    expect(scene['brickBreaker'].presses).toBe(1);
+    controls.brickActionPresses = 1;
+    scene.update(0, 16);
+    expect(scene['brickBreaker'].presses).toBe(2);
+    scene['brickBreaker'].presses = 16;
+    scene['brickBreaker'].secondsLeft = 0.01;
+    scene.update(0, 20);
+    expect(scene['brickBreaker']).toMatchObject({ phase: 'strike', bricksBroken: 8, score: 800 });
+    for (let frame = 0; frame < 40; frame++) scene.update(0, 50);
+    expect(scene['phase']).toBe('between-matches');
+    expect(scene['tournament'].totalScore).toBe(800);
+  });
+
+  it('does not award a free Brick Breaker strike when skipped during charging', () => {
+    const { scene } = createScene();
+    scene['match'].playerScore = 3;
+    scene['match'].outcome = 'player-won';
+    scene['phase'] = 'bonus';
+    scene['activeBonusKind'] = 'brick-breaker';
+    scene.skipBonus();
+    expect(scene['tournament'].totalScore).toBe(3000);
+    expect(scene['brickBreaker'].score).toBe(0);
   });
 
   it.each(['player', 'opponent'] as const)('protects the %s after a hit, then allows a new hit', (defenderSide) => {
